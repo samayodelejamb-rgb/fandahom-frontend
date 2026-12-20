@@ -15,16 +15,16 @@
   justify-content: space-between;
   gap: 16px;
   max-width: 1480px;
-  margin: 0 auto;
+  margin-inline: auto;
   height: var(--fh-header-h);
-  padding: 0 20px;
+  padding-inline: 20px;
 }
 
 .fh-header__left {
   display: flex;
   align-items: center;
   gap: 18px;
-  min-width: 0;
+  flex-shrink: 0;
 }
 
 .fh-logo {
@@ -156,6 +156,7 @@
 
 .fh-search__input {
   width: 100%;
+  min-inline-size: 0;
   padding-right: 28px;
 }
 
@@ -480,11 +481,15 @@
 @media (max-width: 480px) {
   .fh-header {
     gap: 8px;
-    padding: 0 12px;
+    padding-inline: 12px;
+  }
+
+  .fh-logo .fh-logo-lockup {
+    gap: 6px;
   }
 
   .fh-logo .fh-logo-lockup__word {
-    font-size: 1.25rem;
+    font-size: 1.2rem;
   }
 
   .fh-header__cta {

@@ -109,11 +109,13 @@ function Navbar() {
     <div className="navbar-wrap">
       <header className={`fh-header ${isLanding ? "fh-header--landing" : ""}`}>
         <div className="fh-header__left">
-          {!isLanding && (
-            <Link to="/" className="fh-logo" aria-label="Fandahom home">
-              <Logo size={34} />
-            </Link>
-          )}
+          <Link
+            to="/"
+            className={`fh-logo ${isLanding ? "fh-logo--centered" : ""}`}
+            aria-label="Fandahom home"
+          >
+            <Logo size={34} />
+          </Link>
 
           <nav className="fh-header__nav" aria-label="Browse properties">
             <Link
@@ -147,20 +149,14 @@ function Navbar() {
           </nav>
         </div>
 
-        {isLanding ? (
-          <Link to="/" className="fh-logo fh-logo--centered" aria-label="Fandahom home">
-            <Logo size={34} />
-          </Link>
-        ) : (
-          !isListings && (
-            <SearchGroup
-              key={`${location.pathname}|${urlSearch}|${urlType}`}
-              variant="header"
-              initialSearch={urlSearch}
-              initialType={urlType}
-              onSearch={goSearch}
-            />
-          )
+        {!isLanding && !isListings && (
+          <SearchGroup
+            key={`${location.pathname}|${urlSearch}|${urlType}`}
+            variant="header"
+            initialSearch={urlSearch}
+            initialType={urlType}
+            onSearch={goSearch}
+          />
         )}
 
         <div className="fh-header__right">
