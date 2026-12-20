@@ -63,12 +63,3 @@ export function getGalleryMedia(listing) {
     ? items
     : [{ id: "cover", type: "image", url: getCoverImage(listing) }];
 }
-
-/**
- * Photos for a detail-page gallery: every ready image (cover first). If
- * there are none, the single cover/placeholder image.
- */
-export function getGalleryImages(listing) {
-  const images = getListingImages(listing);
-  return images.length > 0 ? images : [getCoverImage(listing)];
-}

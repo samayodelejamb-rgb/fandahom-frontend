@@ -1,7 +1,7 @@
 .my-listings-page {
-  max-width: 800px;
+  max-width: 960px;
   margin: 0 auto;
-  padding: var(--space-xl) var(--space-md) var(--space-2xl) var(--space-md);
+  padding: var(--space-xl) var(--space-md) var(--space-2xl);
 }
 
 .my-listings-page__header {
@@ -14,15 +14,22 @@
 
 .my-listings-page__title {
   margin: 0;
-  font-size: var(--font-size-xl);
-  font-weight: 700;
+  font-size: 1.85rem;
+  font-weight: 800;
+  color: var(--color-navy);
+}
+
+.my-listings-page__subtitle {
+  margin: 4px 0 0;
+  color: var(--color-text-secondary);
+  font-size: 0.9rem;
 }
 
 .my-listings-page__add-btn {
   display: flex;
   align-items: center;
-  gap: 0.4rem;
-  padding: 0.65rem 1.1rem;
+  gap: 0.45rem;
+  padding: 0.65rem 1.15rem;
   background: var(--color-primary);
   color: white;
   border: none;
@@ -38,10 +45,47 @@
   background: var(--color-primary-dark);
 }
 
+.my-listings-page__add-btn--inline {
+  display: inline-flex;
+  margin-top: 0.75rem;
+}
+
+.my-listings-page__stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+  margin-bottom: var(--space-lg);
+}
+
+.my-listings-page__stat-card {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  padding: 14px 18px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-xs);
+}
+
+.my-listings-page__stat-card span {
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: var(--color-text-secondary);
+}
+
+.my-listings-page__stat-card strong {
+  font-size: 1.4rem;
+  font-weight: 800;
+  color: var(--color-navy);
+  font-variant-numeric: tabular-nums;
+}
+
 .my-listings-page__empty {
   background: var(--color-surface);
+  border: 1px solid var(--color-border);
   border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-sm);
+  box-shadow: var(--shadow-xs);
   padding: var(--space-2xl) var(--space-lg);
   text-align: center;
   color: var(--color-text-secondary);
@@ -50,7 +94,7 @@
 .my-listings-page__list {
   display: flex;
   flex-direction: column;
-  gap: var(--space-md);
+  gap: 12px;
 }
 
 .my-listings-page__item {
@@ -59,29 +103,60 @@
   align-items: center;
   gap: var(--space-md);
   background: var(--color-surface);
+  border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
+  box-shadow: var(--shadow-xs);
+  padding: 14px 18px;
+  transition: box-shadow 0.15s ease, border-color 0.15s ease;
+}
+
+.my-listings-page__item:hover {
+  border-color: var(--color-border-strong);
   box-shadow: var(--shadow-sm);
-  padding: var(--space-md) var(--space-lg);
 }
 
 .my-listings-page__item--new {
-  outline: 2px solid var(--color-primary);
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 2px rgba(22, 163, 74, 0.25);
+}
+
+.my-listings-page__item-main {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-width: 0;
+  flex: 1;
+}
+
+.my-listings-page__thumb {
+  width: 96px;
+  height: 72px;
+  border-radius: 10px;
+  object-fit: cover;
+  flex-shrink: 0;
+  background: var(--color-icon-bg);
+}
+
+.my-listings-page__item-info {
+  min-width: 0;
 }
 
 .my-listings-page__item-title {
-  margin: 0 0 0.25rem 0;
+  margin: 0 0 0.2rem 0;
   font-weight: 700;
+  color: var(--color-navy);
 }
 
 .my-listings-page__item-address {
-  margin: 0 0 0.35rem 0;
+  margin: 0 0 0.45rem 0;
   font-size: 0.82rem;
   color: var(--color-text-secondary);
 }
 
 .my-listings-page__item-meta {
   display: flex;
-  gap: var(--space-sm);
+  align-items: center;
+  gap: 8px;
   font-size: 0.78rem;
   flex-wrap: wrap;
 }
@@ -97,9 +172,40 @@
   color: var(--color-primary);
 }
 
+.my-listings-page__badge--status-1 {
+  background: var(--color-accent-light);
+  color: var(--color-accent);
+}
+
+.my-listings-page__badge--status-2 {
+  background: var(--color-primary-soft);
+  color: var(--color-primary-dark);
+}
+
+.my-listings-page__badge--status-3 {
+  background: var(--color-icon-bg);
+  color: var(--color-text-secondary);
+}
+
+.my-listings-page__item-right {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  flex-shrink: 0;
+}
+
 .my-listings-page__price {
-  font-weight: 700;
+  font-size: 1.05rem;
+  font-weight: 800;
+  color: var(--color-navy);
   white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.my-listings-page__actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
 }
 
 .my-listings-page__edit-btn {
@@ -110,13 +216,13 @@
   display: flex;
   align-items: center;
   flex-shrink: 0;
-  padding: 0.4rem;
+  padding: 0.45rem;
+  border-radius: var(--radius-sm);
   text-decoration: none;
 }
 
 .my-listings-page__edit-btn:hover {
   background: var(--color-primary-light);
-  border-radius: var(--radius-sm);
 }
 
 .my-listings-page__delete-btn {
@@ -127,19 +233,12 @@
   display: flex;
   align-items: center;
   flex-shrink: 0;
-  padding: 0.4rem;
+  padding: 0.45rem;
+  border-radius: var(--radius-sm);
 }
 
 .my-listings-page__delete-btn:hover {
   background: var(--color-danger-light);
-  border-radius: var(--radius-sm);
-}
-
-.my-listings-page__item-right {
-  display: flex;
-  align-items: center;
-  gap: var(--space-md);
-  flex-shrink: 0;
 }
 
 .my-listings-page__limit-note {
@@ -191,57 +290,6 @@
   cursor: not-allowed;
 }
 
-@media (max-width: 640px) {
-  .my-listings-page {
-    padding: var(--space-lg) var(--space-sm) var(--space-xl) var(--space-sm);
-  }
-
-  .my-listings-page__header {
-    flex-wrap: wrap;
-    gap: var(--space-sm);
-  }
-
-  .my-listings-page__title {
-    font-size: 1.4rem;
-  }
-
-  .my-listings-page__add-btn {
-    padding: 0.55rem 0.9rem;
-    font-size: 0.85rem;
-  }
-
-  .my-listings-page__item {
-    flex-direction: column;
-    align-items: stretch;
-    gap: var(--space-sm);
-    padding: var(--space-md);
-  }
-
-  .my-listings-page__item-right {
-    justify-content: space-between;
-    width: 100%;
-    padding-top: var(--space-sm);
-    border-top: 1px solid var(--color-border);
-  }
-}
-
-/* Listing status badges: 1 = Draft, 2 = Published, 3 = Unpublished */
-.my-listings-page__badge--status-1 {
-  background: var(--color-accent-light);
-  color: var(--color-accent);
-}
-
-.my-listings-page__badge--status-2 {
-  background: #dcfce7;
-  color: #15803d;
-}
-
-.my-listings-page__badge--status-3 {
-  background: var(--color-icon-bg);
-  color: var(--color-text-secondary);
-}
-
-/* Published / Drafts toggle */
 .my-listings-page__tabs {
   display: inline-flex;
   gap: 0.25rem;
@@ -272,7 +320,7 @@
 .my-listings-page__tab--active {
   background: var(--color-surface);
   color: var(--color-primary);
-  box-shadow: var(--shadow-sm);
+  box-shadow: var(--shadow-xs);
 }
 
 .my-listings-page__tab-count {
@@ -295,4 +343,38 @@
   font-size: 0.78rem;
   color: var(--color-accent);
   font-weight: 600;
+}
+
+@media (max-width: 680px) {
+  .my-listings-page {
+    padding: var(--space-lg) var(--space-sm) var(--space-xl);
+  }
+
+  .my-listings-page__header {
+    flex-wrap: wrap;
+    gap: var(--space-sm);
+  }
+
+  .my-listings-page__stats {
+    grid-template-columns: 1fr;
+  }
+
+  .my-listings-page__item {
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--space-sm);
+    padding: var(--space-md);
+  }
+
+  .my-listings-page__thumb {
+    width: 76px;
+    height: 60px;
+  }
+
+  .my-listings-page__item-right {
+    justify-content: space-between;
+    width: 100%;
+    padding-top: var(--space-sm);
+    border-top: 1px solid var(--color-border);
+  }
 }

@@ -1,4 +1,5 @@
-import { createContext, useContext, useState, useEffect } from "react";
+import { useState, useEffect } from "react";
+import { AuthContext } from "./useAuth";
 import { setUnauthorizedHandler } from "../services/apiClient";
 import {
   fetchCsrfToken,
@@ -6,8 +7,6 @@ import {
   loginRequest,
   logoutRequest,
 } from "../services/authApi";
-
-const AuthContext = createContext();
 
 // NOTE: The backend API has no endpoints yet for wishlist or profile
 // updates (checked against the doc from the backend dev). Those two
@@ -122,8 +121,4 @@ export function AuthProvider({ children }) {
   };
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
-}
-
-export function useAuth() {
-  return useContext(AuthContext);
 }

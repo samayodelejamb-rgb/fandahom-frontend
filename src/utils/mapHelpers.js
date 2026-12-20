@@ -47,6 +47,7 @@ export function toMapListing(listing) {
     title: listing.title || "Untitled listing",
     location: listing.address || "",
     price: Number(listing.price || 0),
+    type: listing.type ?? null,
     latitude: hasCoordinates ? latitude : null,
     longitude: hasCoordinates ? longitude : null,
     // lat/lng aliases used by the Leaflet code

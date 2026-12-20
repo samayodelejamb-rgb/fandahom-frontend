@@ -1,9 +1,8 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import {
-  ArrowLeft,
+  List,
   Search,
-  SlidersHorizontal,
   X,
   LocateFixed,
   LoaderCircle,
@@ -11,64 +10,67 @@ import {
 } from "lucide-react";
 import "leaflet/dist/leaflet.css";
 import { fetchAllListings } from "../../services/listingApi";
-import { toMapListings, isValidCoordinates, formatPrice } from "../../utils/mapHelpers";
+import { toMapListings, isValidCoordinates, formatPriceCompact } from "../../utils/mapHelpers";
+import { CITY_CHIPS } from "../../utils/listingView";
 import PropertyMap from "../../components/map/PropertyMap";
 import "../../styles/map-theme.css";
+import "../../styles/fh-theme.css";
 import "./MapView.css";
 
 const RADIUS_OPTIONS = [5, 10, 25, 50];
 const DEFAULT_RADIUS = 10;
 
-// "Max price" choices in naira. null = any price.
+const DEAL_TABS = [
+  { value: "", label: "All Homes" },
+  { value: "2", label: "Buy" },
+  { value: "1", label: "Rent" },
+];
+
 const PRICE_CEILINGS = [
   { value: null, label: "Any price" },
-  { value: 5_000_000, label: formatPrice(5_000_000) },
-  { value: 20_000_000, label: formatPrice(20_000_000) },
-  { value: 50_000_000, label: formatPrice(50_000_000) },
-  { value: 100_000_000, label: formatPrice(100_000_000) },
-  { value: 250_000_000, label: formatPrice(250_000_000) },
-  { value: 500_000_000, label: formatPrice(500_000_000) },
-  { value: 1_000_000_000, label: formatPrice(1_000_000_000) },
+  { value: 5_000_000, label: `Up to ${formatPriceCompact(5_000_000)}` },
+  { value: 20_000_000, label: `Up to ${formatPriceCompact(20_000_000)}` },
+  { value: 50_000_000, label: `Up to ${formatPriceCompact(50_000_000)}` },
+  { value: 100_000_000, label: `Up to ${formatPriceCompact(100_000_000)}` },
+  { value: 250_000_000, label: `Up to ${formatPriceCompact(250_000_000)}` },
+  { value: 500_000_000, label: `Up to ${formatPriceCompact(500_000_000)}` },
 ];
 
 export default function MapView() {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
-  // /map?focus=12 opens the map with listing 12 selected (used by the
-  // "View on Map" button on the property page).
   const focusId = Number(searchParams.get("focus")) || null;
-
-  // Listings from the API (already converted for the map). null = not loaded yet.
-  const [listings, setListings] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
-
-  // Selection + search/filter state.
-  const [activeId, setActiveId] = useState(null);
-  // The search box lives in the site's navbar. Searching there while on
-  // /map puts the text in the URL (?search=...) and this page filters by it.
   const query = searchParams.get("search") || "";
-  const clearQuery = () =>
+  const urlType = searchParams.get("type") || "";
+
+  const updateParams = (changes) => {
     setSearchParams(
       (prev) => {
         const next = new URLSearchParams(prev);
-        next.delete("search");
+        Object.entries(changes).forEach(([k, v]) => {
+          if (v) next.set(k, v);
+          else next.delete(k);
+        });
         return next;
       },
       { replace: true }
     );
-  const [filtersOpen, setFiltersOpen] = useState(false);
-  const [maxPrice, setMaxPrice] = useState(null);
+  };
 
-  // Near-me / radius state.
+  const [listings, setListings] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
+
+  const [activeId, setActiveId] = useState(null);
+  const [maxPrice, setMaxPrice] = useState(null);
+  const [bedrooms, setBedrooms] = useState("");
+
   const [nearMe, setNearMe] = useState(false);
   const [radius, setRadius] = useState(DEFAULT_RADIUS);
   const [userLocation, setUserLocation] = useState(null);
   const [geoLoading, setGeoLoading] = useState(false);
   const [geoError, setGeoError] = useState(null);
 
-  // The site's sticky navbar sits above this page, so measure it and give
-  // the map exactly the remaining height.
   const [topOffset, setTopOffset] = useState(0);
   useEffect(() => {
     const measure = () =>
@@ -78,79 +80,66 @@ export default function MapView() {
     return () => window.removeEventListener("resize", measure);
   }, []);
 
-  // Loads listings from the API (GET /listing/, all pages). Ignores the
-  // result if a newer request has started since, so slow answers can't
-  // overwrite fresher ones. Returns the converted listings, or null.
   const requestId = useRef(0);
-  const loadListings = useCallback(async (params = {}) => {
-    const thisRequest = ++requestId.current;
-    setLoading(true);
-    setError(null);
-    try {
-      const data = await fetchAllListings(params);
-      if (thisRequest !== requestId.current) return null;
-      const mapped = toMapListings(data.listings);
-      setListings(mapped);
-      return mapped;
-    } catch (err) {
-      if (thisRequest === requestId.current) {
-        setError(err.message || "Could not load listings.");
-      }
-      return null;
-    } finally {
-      if (thisRequest === requestId.current) setLoading(false);
-    }
-  }, []);
 
-  // Everything the user can filter by is sent to the API with the doc's own
-  // query parameters: q, max_price, and lat + lng + radius_km together.
   const apiParams = useMemo(() => {
     const params = {};
     if (query.trim()) params.q = query.trim();
+    if (urlType) params.type = urlType;
     if (maxPrice !== null) params.max_price = maxPrice;
+    if (bedrooms) params.bedrooms = bedrooms;
     if (nearMe && userLocation) {
       params.lat = userLocation.lat;
       params.lng = userLocation.lng;
       params.radius_km = radius;
     }
     return params;
-  }, [query, maxPrice, nearMe, userLocation, radius]);
+  }, [query, urlType, maxPrice, bedrooms, nearMe, userLocation, radius]);
 
-  // (Re)load whenever any of those change.
   const firstLoadDone = useRef(false);
   useEffect(() => {
-    loadListings(apiParams).then((mapped) => {
-      if (!mapped) return;
+    const thisRequest = ++requestId.current;
 
-      // Keep the current selection if it's still in the results. The very
-      // first time, prefer the ?focus listing. Otherwise pick the first
-      // listing that has map coordinates.
-      const preferId = firstLoadDone.current ? null : focusId;
-      firstLoadDone.current = true;
-      setActiveId((current) => {
-        if (current && mapped.some((p) => p.id === current)) return current;
-        const preferred = preferId && mapped.find((p) => p.id === preferId);
-        const firstMappable = mapped.find((p) => isValidCoordinates(p.lat, p.lng));
-        return preferred?.id ?? firstMappable?.id ?? mapped[0]?.id ?? null;
-      });
+    async function load() {
+      setLoading(true);
+      setError(null);
+      try {
+        const data = await fetchAllListings(apiParams);
+        if (thisRequest !== requestId.current) return;
+        const mapped = toMapListings(data.listings);
+        setListings(mapped);
 
-      if (apiParams.radius_km) {
-        setGeoError(
-          mapped.length === 0
-            ? `No listings found within ${apiParams.radius_km} km of your location.`
-            : null
-        );
+        const preferId = firstLoadDone.current ? null : focusId;
+        firstLoadDone.current = true;
+        setActiveId((current) => {
+          if (current && mapped.some((p) => p.id === current)) return current;
+          const preferred = preferId && mapped.find((p) => p.id === preferId);
+          const firstMappable = mapped.find((p) => isValidCoordinates(p.lat, p.lng));
+          return preferred?.id ?? firstMappable?.id ?? mapped[0]?.id ?? null;
+        });
+
+        if (apiParams.radius_km) {
+          setGeoError(
+            mapped.length === 0
+              ? `No listings found within ${apiParams.radius_km} km of your location.`
+              : null
+          );
+        }
+      } catch (err) {
+        if (thisRequest === requestId.current) {
+          setError(err.message || "Could not load listings.");
+        }
+      } finally {
+        if (thisRequest === requestId.current) setLoading(false);
       }
-    });
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- focusId only matters for the first load
-  }, [apiParams, loadListings]);
+    }
 
-  // The API already applied every filter, so these are the results.
+    load();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- focusId only matters on initial load
+  }, [apiParams]);
+
   const filtered = listings ?? [];
   const selected = filtered.find((p) => p.id === activeId) || filtered[0] || null;
-
-  // ---------- Near me / proximity search ----------
-  // Uses the API's documented lat, lng and radius_km parameters.
 
   const handleNearMe = () => {
     if (!navigator.geolocation) {
@@ -161,8 +150,7 @@ export default function MapView() {
     setGeoError(null);
     navigator.geolocation.getCurrentPosition(
       (position) => {
-        const coords = { lat: position.coords.latitude, lng: position.coords.longitude };
-        setUserLocation(coords);
+        setUserLocation({ lat: position.coords.latitude, lng: position.coords.longitude });
         setNearMe(true);
         setGeoLoading(false);
       },
@@ -171,10 +159,6 @@ export default function MapView() {
         setNearMe(false);
         if (err.code === err.PERMISSION_DENIED) {
           setGeoError("Location permission denied. Enable location access to search nearby.");
-        } else if (err.code === err.POSITION_UNAVAILABLE) {
-          setGeoError("Your location is currently unavailable.");
-        } else if (err.code === err.TIMEOUT) {
-          setGeoError("Timed out while getting your location.");
         } else {
           setGeoError("Could not determine your location.");
         }
@@ -182,10 +166,6 @@ export default function MapView() {
       { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 }
     );
   };
-
-  // Changing the radius while "Near me" is on re-searches automatically
-  // (see apiParams above); the location we already have is reused.
-  const handleRadiusChange = (newRadius) => setRadius(newRadius);
 
   const clearNearMe = () => {
     setNearMe(false);
@@ -195,34 +175,124 @@ export default function MapView() {
   };
 
   const resetFilters = () => {
-    clearQuery();
+    updateParams({ search: "", type: "" });
     setMaxPrice(null);
+    setBedrooms("");
+    if (nearMe) clearNearMe();
   };
+
+  const listQuery = new URLSearchParams();
+  if (query.trim()) listQuery.set("search", query.trim());
+  if (urlType) listQuery.set("type", urlType);
+  const listHref = `/listings${listQuery.toString() ? `?${listQuery.toString()}` : ""}`;
 
   return (
     <div
       className="re-page re-mapview"
       style={{ "--re-top-offset": `${topOffset}px` }}
     >
-      {/* Top bar */}
+      {/* Map Toolbar */}
       <header className="re-mapview__topbar">
-        <Link to="/" className="re-btn re-btn--ghost re-mapview__back">
-          <ArrowLeft size={18} />
-          <span>Back to Listings</span>
-        </Link>
+        <div className="re-mapview__dealtabs" role="tablist" aria-label="Deal type">
+          {DEAL_TABS.map((t) => (
+            <button
+              key={t.label}
+              type="button"
+              role="tab"
+              aria-selected={urlType === t.value}
+              className={`re-mapview__dealtab ${urlType === t.value ? "is-active" : ""}`}
+              onClick={() => updateParams({ type: t.value })}
+            >
+              {t.label}
+            </button>
+          ))}
+        </div>
 
-        <button
-          className={`re-btn re-btn--ghost re-mapview__filter ${filtersOpen ? "re-mapview__filter--open" : ""}`}
-          type="button"
-          onClick={() => setFiltersOpen((v) => !v)}
-        >
-          <SlidersHorizontal size={18} />
-          <span>Filters</span>
-        </button>
+        <div className="re-mapview__cities">
+          <button
+            type="button"
+            className={`re-mapview__citychip ${!query ? "is-active" : ""}`}
+            onClick={() => updateParams({ search: "" })}
+          >
+            All Nigeria
+          </button>
+          {CITY_CHIPS.map((city) => (
+            <button
+              key={city}
+              type="button"
+              className={`re-mapview__citychip ${query.toLowerCase() === city.toLowerCase() ? "is-active" : ""}`}
+              onClick={() => updateParams({ search: city })}
+            >
+              {city}
+            </button>
+          ))}
+        </div>
+
+        <div className="re-mapview__controls">
+          <select
+            className="re-mapview__pillselect"
+            value={maxPrice === null ? "" : String(maxPrice)}
+            onChange={(e) => setMaxPrice(e.target.value === "" ? null : Number(e.target.value))}
+            aria-label="Max price"
+          >
+            {PRICE_CEILINGS.map((c) => (
+              <option key={c.label} value={c.value === null ? "" : String(c.value)}>
+                {c.label}
+              </option>
+            ))}
+          </select>
+
+          <select
+            className="re-mapview__pillselect"
+            value={bedrooms}
+            onChange={(e) => setBedrooms(e.target.value)}
+            aria-label="Bedrooms"
+          >
+            <option value="">Any Beds</option>
+            <option value="1">1 Bed</option>
+            <option value="2">2 Beds</option>
+            <option value="3">3 Beds</option>
+            <option value="4">4 Beds</option>
+            <option value="5">5 Beds</option>
+          </select>
+
+          <button
+            className={`re-mapview__nearme-pill ${nearMe ? "is-active" : ""}`}
+            type="button"
+            onClick={nearMe ? clearNearMe : handleNearMe}
+            disabled={geoLoading}
+          >
+            {geoLoading ? (
+              <LoaderCircle size={15} className="re-mapview__spin" />
+            ) : (
+              <LocateFixed size={15} />
+            )}
+            <span>{nearMe ? "Near me · On" : "Near me"}</span>
+          </button>
+
+          {nearMe && (
+            <select
+              className="re-mapview__pillselect"
+              value={radius}
+              onChange={(e) => setRadius(Number(e.target.value))}
+              aria-label="Radius"
+            >
+              {RADIUS_OPTIONS.map((r) => (
+                <option key={r} value={r}>
+                  {r} km
+                </option>
+              ))}
+            </select>
+          )}
+
+          <Link to={listHref} className="fh-btn fh-btn--primary re-mapview__listbtn">
+            <List size={16} />
+            <span>Split List</span>
+          </Link>
+        </div>
       </header>
 
-      {/* Shows what the navbar search is currently filtering by */}
-      {query && (
+      {query && !CITY_CHIPS.some((c) => c.toLowerCase() === query.toLowerCase()) && (
         <div className="re-mapview__chiprow">
           <span className="re-mapview__chip">
             Showing results for &ldquo;{query}&rdquo;
@@ -230,7 +300,7 @@ export default function MapView() {
               type="button"
               className="re-mapview__chip-clear"
               aria-label="Clear search"
-              onClick={clearQuery}
+              onClick={() => updateParams({ search: "" })}
             >
               <X size={14} />
             </button>
@@ -238,40 +308,6 @@ export default function MapView() {
         </div>
       )}
 
-      {/* Near-me control row */}
-      <div className="re-mapview__nearme">
-        <button
-          className={`re-btn re-btn--ghost re-mapview__nearme-btn ${nearMe ? "re-mapview__nearme-btn--active" : ""}`}
-          type="button"
-          onClick={nearMe ? clearNearMe : handleNearMe}
-          disabled={geoLoading}
-        >
-          {geoLoading ? (
-            <LoaderCircle size={16} className="re-mapview__spin" />
-          ) : (
-            <LocateFixed size={16} />
-          )}
-          {nearMe ? "Clear Near Me" : "Search Near Me"}
-        </button>
-
-        <div className="re-mapview__radius">
-          <span className="re-mapview__radius-label">Radius:</span>
-          <div className="re-mapview__radius-options">
-            {RADIUS_OPTIONS.map((r) => (
-              <button
-                key={r}
-                type="button"
-                className={`re-mapview__radius-chip ${radius === r ? "re-mapview__radius-chip--active" : ""}`}
-                onClick={() => handleRadiusChange(r)}
-              >
-                {r} km
-              </button>
-            ))}
-          </div>
-        </div>
-      </div>
-
-      {/* Geolocation message banner */}
       {geoError && (
         <div className="re-mapview__banner re-mapview__banner--warn">
           <CircleAlert size={16} />
@@ -287,7 +323,6 @@ export default function MapView() {
         </div>
       )}
 
-      {/* API error banner */}
       {error && (
         <div className="re-mapview__banner re-mapview__banner--error">
           <CircleAlert size={16} />
@@ -303,41 +338,12 @@ export default function MapView() {
         </div>
       )}
 
-      {/* Filter panel */}
-      {filtersOpen && (
-        <div className="re-mapview__filters">
-          <div className="re-mapview__filter-row">
-            <label htmlFor="pf-price">Max Price</label>
-            <select
-              id="pf-price"
-              className="re-mapview__select"
-              value={maxPrice === null ? "" : String(maxPrice)}
-              onChange={(e) => setMaxPrice(e.target.value === "" ? null : Number(e.target.value))}
-            >
-              {PRICE_CEILINGS.map((c) => (
-                <option key={c.label} value={c.value === null ? "" : String(c.value)}>
-                  {c.label}
-                </option>
-              ))}
-            </select>
-          </div>
-          <button
-            className="re-btn re-btn--ghost re-mapview__filter-reset"
-            type="button"
-            onClick={resetFilters}
-          >
-            Reset
-          </button>
-        </div>
-      )}
-
-      {/* Map */}
       <div className="re-mapview__body">
         <div className="re-mapview__map">
           {loading && listings === null ? (
             <div className="re-mapview__loading">
               <LoaderCircle size={28} className="re-mapview__spin" />
-              <p>Loading listings…</p>
+              <p>Loading properties on map…</p>
             </div>
           ) : filtered.length > 0 ? (
             <PropertyMap
@@ -351,16 +357,13 @@ export default function MapView() {
             <div className="re-mapview__empty">
               <Search size={28} />
               <h3>No properties found</h3>
-              <p>Try adjusting your search or filters.</p>
+              <p>Try switching Buy / Rent or adjusting your search filters.</p>
               <button
-                className="re-btn re-btn--primary"
+                className="fh-btn fh-btn--primary"
                 type="button"
-                onClick={() => {
-                  resetFilters();
-                  if (nearMe) clearNearMe();
-                }}
+                onClick={resetFilters}
               >
-                Clear filters
+                Reset filters
               </button>
             </div>
           )}

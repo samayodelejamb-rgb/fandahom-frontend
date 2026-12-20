@@ -1,0 +1,77 @@
+/* Shared Fandahom UI tokens and button primitives */
+:root {
+  --fh-green: #16a34a;
+  --fh-green-dark: #15803d;
+  --fh-green-soft: #f0fdf4;
+  --fh-green-line: #86efac;
+
+  --fh-blue: #1e40af;
+  --fh-blue-soft: #eff6ff;
+
+  --fh-ink: #0f172a;
+  --fh-text: #1e293b;
+  --fh-muted: #475569;
+  --fh-subtle: #64748b;
+
+  --fh-bg: #f8fafc;
+  --fh-surface: #ffffff;
+  --fh-surface-elevated: #ffffff;
+  --fh-input-bg: #ffffff;
+  --fh-chip: #f1f5f9;
+  --fh-line: #e2e8f0;
+  --fh-line-strong: #cbd5e1;
+
+  --fh-header-h: 68px;
+  --fh-filters-h: 64px;
+}
+
+.fh-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  padding: 0.55rem 1.1rem;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  font-family: inherit;
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.25rem;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease, transform 0.12s ease;
+}
+
+.fh-btn:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.fh-btn--primary {
+  background: var(--fh-green);
+  color: #ffffff;
+}
+
+.fh-btn--primary:hover:not(:disabled) {
+  background: var(--fh-green-dark);
+}
+
+.fh-btn--outline {
+  background: #ffffff;
+  color: var(--fh-ink);
+  border-color: var(--fh-line-strong);
+}
+
+.fh-btn--outline:hover:not(:disabled) {
+  border-color: var(--fh-ink);
+  background: var(--fh-bg);
+}
+
+.fh-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.fh-tabular {
+  font-variant-numeric: tabular-nums;
+}

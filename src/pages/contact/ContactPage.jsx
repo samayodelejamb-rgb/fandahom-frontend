@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useLocation } from "react-router-dom";
 import { MapContainer, TileLayer, Marker, Popup } from "react-leaflet";
 import L from "leaflet";
@@ -60,6 +60,9 @@ export default function ContactPage() {
   const [errors, setErrors] = useState({});
   const [sent, setSent] = useState(false);
   const [sending, setSending] = useState(false);
+  const sendTimerRef = useRef(null);
+
+  useEffect(() => () => clearTimeout(sendTimerRef.current), []);
 
   const validate = () => {
     const e = {};
@@ -86,7 +89,8 @@ export default function ContactPage() {
     setSending(true);
     // Simulated: the API doc has no contact/enquiry endpoint, so nothing is
     // actually sent yet. Replace this with a real call once one exists.
-    setTimeout(() => {
+    clearTimeout(sendTimerRef.current);
+    sendTimerRef.current = setTimeout(() => {
       setSending(false);
       setSent(true);
       setForm(initialForm);
@@ -101,7 +105,7 @@ export default function ContactPage() {
         {/* Heading */}
         <header className="re-contact__head">
           <span className="re-contact__eyebrow">Get in touch</span>
-          <h1>Lets find your next home</h1>
+          <h1>Let&rsquo;s find your next home</h1>
           <p>
             Have a question about a listing or want to schedule a viewing? Our
             team is ready to help.
@@ -174,10 +178,10 @@ export default function ContactPage() {
 
             {/* Socials */}
             <div className="re-contact__socials">
-              <a href="#" aria-label="Facebook"><FacebookIcon /></a>
-              <a href="#" aria-label="Twitter"><TwitterIcon /></a>
-              <a href="#" aria-label="Instagram"><InstagramIcon /></a>
-              <a href="#" aria-label="LinkedIn"><LinkedinIcon /></a>
+              <button type="button" disabled aria-label="Facebook (coming soon)" title="Coming soon"><FacebookIcon /></button>
+              <button type="button" disabled aria-label="Twitter (coming soon)" title="Coming soon"><TwitterIcon /></button>
+              <button type="button" disabled aria-label="Instagram (coming soon)" title="Coming soon"><InstagramIcon /></button>
+              <button type="button" disabled aria-label="LinkedIn (coming soon)" title="Coming soon"><LinkedinIcon /></button>
             </div>
           </div>
 

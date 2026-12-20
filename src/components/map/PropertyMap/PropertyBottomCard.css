@@ -30,8 +30,8 @@
   position: absolute;
   bottom: 4px;
   left: 4px;
-  background: rgba(22, 26, 29, 0.82);
-  color: var(--re-neutral-0);
+  background: rgba(10, 14, 21, 0.85);
+  color: #ffffff;
   font-size: 0.72rem;
   font-weight: var(--re-font-weight-bold);
   padding: 2px 8px;

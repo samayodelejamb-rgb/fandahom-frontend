@@ -1,0 +1,23 @@
+.fh-logo-lockup {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  line-height: 1;
+}
+
+.fh-logo-lockup__mark {
+  flex-shrink: 0;
+  filter: drop-shadow(0 1px 1px rgba(22, 163, 74, 0.25));
+}
+
+.fh-logo-lockup__word {
+  font-family: var(--font-sans, "Inter", system-ui, sans-serif);
+  font-size: 1.45rem;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  color: #16a34a;
+}
+
+.fh-logo-lockup__word span {
+  color: var(--color-brand-blue, #1e40af);
+}

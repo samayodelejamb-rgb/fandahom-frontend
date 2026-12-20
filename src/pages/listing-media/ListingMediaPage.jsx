@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useParams, useNavigate, Link } from "react-router-dom";
 import { ArrowLeft, ImagePlus, Trash2, X } from "lucide-react";
 import {
@@ -72,22 +72,28 @@ function mediaToItem(m) {
 function ListingMediaPage() {
   const { id } = useParams();
   const listingId = Number(id);
+  const isValidListingId = Number.isInteger(listingId) && listingId > 0;
   const navigate = useNavigate();
+  const redirectTimerRef = useRef(null);
+
+  useEffect(() => () => clearTimeout(redirectTimerRef.current), []);
 
   const [listing, setListing] = useState(null);
-  const [pageLoading, setPageLoading] = useState(true);
-  const [pageError, setPageError] = useState("");
+  const [pageLoading, setPageLoading] = useState(isValidListingId);
+  const [pageError, setPageError] = useState(isValidListingId ? "" : "Invalid listing ID.");
 
   // One entry per file the user has added on this page:
   // { key, name, status: "working" | "ready" | "error", label, media, error }
   const [items, setItems] = useState([]);
 
   const [busy, setBusy] = useState(false); // publishing / unpublishing
+  const [dragging, setDragging] = useState(false);
   const [actionError, setActionError] = useState("");
   const [actionSuccess, setActionSuccess] = useState("");
 
   // Load the listing (the owner can see it even while it's a draft).
   useEffect(() => {
+    if (!isValidListingId) return undefined;
     let cancelled = false;
 
     async function load() {
@@ -113,7 +119,7 @@ function ListingMediaPage() {
     return () => {
       cancelled = true;
     };
-  }, [listingId]);
+  }, [listingId, isValidListingId]);
 
   // Files uploaded earlier that were still processing when the page opened
   // (e.g. after a refresh): re-check the listing's media every 3 seconds
@@ -183,9 +189,8 @@ function ListingMediaPage() {
     }
   };
 
-  const handleFilesChosen = async (e) => {
-    const files = Array.from(e.target.files || []);
-    e.target.value = ""; // lets the user pick the same file again later
+  const processFiles = async (fileList) => {
+    const files = Array.from(fileList || []);
     if (files.length === 0) return;
 
     setActionError("");
@@ -195,6 +200,18 @@ function ListingMediaPage() {
     for (const file of files) {
       await uploadOne(file);
     }
+  };
+
+  const handleFilesChosen = async (e) => {
+    const files = e.target.files;
+    e.target.value = ""; // lets the user pick the same file again later
+    await processFiles(files);
+  };
+
+  const handleDrop = async (e) => {
+    e.preventDefault();
+    setDragging(false);
+    await processFiles(e.dataTransfer?.files);
   };
 
   const handleRemove = async (item) => {
@@ -232,7 +249,8 @@ function ListingMediaPage() {
       await publishListing(listingId);
       setListing((prev) => ({ ...prev, status: 2 }));
       setActionSuccess("Your listing is live! Taking you to My Listings...");
-      setTimeout(() => {
+      clearTimeout(redirectTimerRef.current);
+      redirectTimerRef.current = setTimeout(() => {
         navigate("/my-listings", { state: { justCreatedId: listingId, tab: "published" } });
       }, 1200);
     } catch (err) {
@@ -258,12 +276,12 @@ function ListingMediaPage() {
   };
 
   if (pageLoading) {
-    return <p style={{ padding: "3rem", textAlign: "center" }}>Loading listing...</p>;
+    return <p className="fh-page-state">Loading listing...</p>;
   }
 
   if (pageError || !listing) {
     return (
-      <div style={{ padding: "3rem", textAlign: "center" }}>
+      <div className="fh-page-state">
         <p>{pageError || "Listing not found."}</p>
         <Link to="/my-listings">Back to My Listings</Link>
       </div>
@@ -305,9 +323,19 @@ function ListingMediaPage() {
           </span>
         </div>
 
-        <label className="listing-media-page__dropzone">
+        <label
+          className={`listing-media-page__dropzone ${dragging ? "listing-media-page__dropzone--active" : ""}`}
+          onDragOver={(e) => {
+            e.preventDefault();
+            setDragging(true);
+          }}
+          onDragLeave={() => setDragging(false)}
+          onDrop={handleDrop}
+        >
           <ImagePlus size={28} />
-          <span className="listing-media-page__dropzone-title">Choose photos or videos</span>
+          <span className="listing-media-page__dropzone-title">
+            {dragging ? "Drop photos or videos here" : "Drag & drop or choose photos or videos"}
+          </span>
           <span className="listing-media-page__dropzone-hint">
             {MEDIA_RULES.image.label} &middot; {MEDIA_RULES.video.label}
           </span>

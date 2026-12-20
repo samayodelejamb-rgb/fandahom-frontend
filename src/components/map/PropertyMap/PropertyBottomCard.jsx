@@ -12,7 +12,9 @@ export default function PropertyBottomCard({ property, onViewDetails }) {
       <div className="re-pm-bottom-card__inner">
         <div className="re-pm-bottom-card__media">
           <img src={p.image} alt={p.title} />
-          <span className="re-pm-bottom-card__price">{formatPrice(p.price)}</span>
+          <span className="re-pm-bottom-card__price">
+            {formatPrice(p.price)}{p.type === 1 ? " /yr" : ""}
+          </span>
         </div>
 
         <div className="re-pm-bottom-card__info">

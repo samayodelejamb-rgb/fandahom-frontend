@@ -1,7 +1,7 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { Camera, Mail, Heart, Home, FileText, Shield, LogOut, ChevronRight, Pencil } from "lucide-react";
-import { useAuth } from "../../context/AuthContext";
+import { Camera, Heart, Home, FileText, Shield, LogOut, ChevronRight, Pencil } from "lucide-react";
+import { useAuth } from "../../context/useAuth";
 import TermsModal from "../../components/common/TermsModal";
 import "./ProfilePage.css";
 
@@ -17,19 +17,24 @@ function ProfilePage() {
 
   const [avatarPreview, setAvatarPreview] = useState(null);
   const [isEditing, setIsEditing] = useState(false);
-  const [showTerms, setShowTerms] = useState(false);
+  const [modalMode, setModalMode] = useState(null); // "terms" | "privacy" | null
   const [formData, setFormData] = useState({
     firstName: user?.first_name || "",
     lastName: user?.last_name || "",
     email: user?.email || "",
   });
 
+  useEffect(() => {
+    if (!avatarPreview) return undefined;
+    return () => URL.revokeObjectURL(avatarPreview);
+  }, [avatarPreview]);
+
   if (!user) {
-    return <p style={{ padding: "2rem" }}>You need to log in to view this page.</p>;
+    return <p className="fh-page-state">You need to log in to view this page.</p>;
   }
 
   const handleAvatarChange = (e) => {
-    const file = e.target.files[0];
+    const file = e.target.files?.[0];
     if (file) setAvatarPreview(URL.createObjectURL(file));
   };
 
@@ -69,7 +74,7 @@ function ProfilePage() {
             </div>
             <label className="profile-page__avatar-badge">
               <Camera size={16} />
-              <input type="file" accept="image/*" onChange={handleAvatarChange} style={{ display: "none" }} />
+              <input type="file" accept="image/*" onChange={handleAvatarChange} className="profile-page__file-input" />
             </label>
           </div>
 
@@ -158,18 +163,18 @@ function ProfilePage() {
           <ChevronRight size={18} className="profile-page__row-chevron" />
         </Link>
 
-        <button className="profile-page__row" onClick={() => setShowTerms(true)}>
+        <button type="button" className="profile-page__row" onClick={() => setModalMode("terms")}>
           <span className="profile-page__row-icon profile-page__row-icon--terms">
             <FileText size={18} />
           </span>
           <div className="profile-page__row-text">
-            <p className="profile-page__row-title">Terms & Conditions</p>
+            <p className="profile-page__row-title">Terms &amp; Conditions</p>
             <p className="profile-page__row-subtitle">Read our terms and conditions</p>
           </div>
           <ChevronRight size={18} className="profile-page__row-chevron" />
         </button>
 
-        <a href="#" className="profile-page__row">
+        <button type="button" className="profile-page__row" onClick={() => setModalMode("privacy")}>
           <span className="profile-page__row-icon profile-page__row-icon--privacy">
             <Shield size={18} />
           </span>
@@ -178,11 +183,11 @@ function ProfilePage() {
             <p className="profile-page__row-subtitle">Learn how we protect your data</p>
           </div>
           <ChevronRight size={18} className="profile-page__row-chevron" />
-        </a>
+        </button>
       </div>
 
       <div className="profile-page__list profile-page__list--danger">
-        <button className="profile-page__row profile-page__row--danger" onClick={handleLogout}>
+        <button type="button" className="profile-page__row profile-page__row--danger" onClick={handleLogout}>
           <span className="profile-page__row-icon profile-page__row-icon--signout">
             <LogOut size={18} />
           </span>
@@ -194,7 +199,7 @@ function ProfilePage() {
         </button>
         </div>
 
-        {showTerms && <TermsModal onClose={() => setShowTerms(false)} />}
+        {modalMode && <TermsModal mode={modalMode} onClose={() => setModalMode(null)} />}
       </div>
     </div>
   );

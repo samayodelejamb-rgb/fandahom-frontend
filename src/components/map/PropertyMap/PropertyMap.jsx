@@ -22,21 +22,35 @@ import "../../../styles/map-theme.css";
 import "leaflet/dist/leaflet.css";
 import "./PropertyMap.css";
 
-/* Modern price-tag pin built from a Leaflet divIcon. */
-function buildPinIcon(price, active) {
+const MAP_LAYERS = {
+  street: {
+    url: "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
+    attribution:
+      '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+    maxZoom: 19,
+  },
+  satellite: {
+    url: "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
+    attribution: "Tiles &copy; Esri, Maxar, Earthstar Geographics",
+    maxZoom: 19,
+  },
+};
+
+function buildPinIcon(property, active) {
+  const isRent = property.type === 1;
+  const label = `${formatPriceCompact(property.price)}${isRent ? "/yr" : ""}`;
   return L.divIcon({
     className: "re-pm-marker",
-    html: `<div class="re-pm-pin ${
+    html: `<div class="re-pm-pin ${isRent ? "re-pm-pin--rent" : "re-pm-pin--sale"} ${
       active ? "re-pm-pin--active" : ""
     }">
-      <span>${formatPriceCompact(price)}</span>
+      <span>${label}</span>
     </div>`,
-    iconSize: [92, 38],
-    iconAnchor: [46, 38],
+    iconSize: [92, 34],
+    iconAnchor: [46, 34],
   });
 }
 
-/* Move map to selected property */
 function FlyToSelected({ selected, single }) {
   const map = useMap();
 
@@ -49,9 +63,7 @@ function FlyToSelected({ selected, single }) {
         map.flyTo(
           [Number(lat), Number(lng)],
           single ? 15 : Math.max(map.getZoom(), 13),
-          {
-            duration: 0.7,
-          }
+          { duration: 0.55 }
         );
       }
     }
@@ -60,41 +72,18 @@ function FlyToSelected({ selected, single }) {
   return null;
 }
 
-/* Move map to user's current location */
 function FlyToUserLocation({ location }) {
   const map = useMap();
 
   useEffect(() => {
     if (location) {
-      map.flyTo(
-        [location.lat, location.lng],
-        14,
-        {
-          duration: 0.7,
-        }
-      );
+      map.flyTo([location.lat, location.lng], 13, { duration: 0.55 });
     }
   }, [location, map]);
 
   return null;
 }
 
-/**
- * Reusable real-estate map.
- *
- * Standalone mode:
- * Pass properties to render multiple interactive markers.
- *
- * Single-property mode:
- * Pass singleProperty to render one property.
- *
- * Controlled selection:
- * Use selectedId and onSelect.
- *
- * User location:
- * Automatically requests browser location when userLocation
- * is not supplied by the parent component.
- */
 export default function PropertyMap({
   properties = [],
   selectedId,
@@ -104,20 +93,13 @@ export default function PropertyMap({
   singleProperty = null,
 }) {
   const [deviceLocation, setDeviceLocation] = useState(null);
+  const [layer, setLayer] = useState("street");
 
-  /* Get the user's actual device location */
   useEffect(() => {
-    if (userLocation) return;
-
-    if (
-      typeof navigator === "undefined" ||
-      !navigator.geolocation
-    ) {
-      return;
-    }
+    if (userLocation) return undefined;
+    if (typeof navigator === "undefined" || !navigator.geolocation) return undefined;
 
     let active = true;
-
     navigator.geolocation.getCurrentPosition(
       (position) => {
         if (active) {
@@ -127,19 +109,8 @@ export default function PropertyMap({
           });
         }
       },
-      (error) => {
-        if (active) {
-          console.warn(
-            "Unable to retrieve user location:",
-            error.message
-          );
-        }
-      },
-      {
-        enableHighAccuracy: true,
-        timeout: 10000,
-        maximumAge: 60000,
-      }
+      () => {},
+      { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 }
     );
 
     return () => {
@@ -147,96 +118,68 @@ export default function PropertyMap({
     };
   }, [userLocation]);
 
-  /* Parent-provided location takes priority */
   const currentLocation = userLocation ?? deviceLocation;
-
-  /* Support both lat/lng and latitude/longitude */
-  const userLat =
-    currentLocation?.lat ?? currentLocation?.latitude;
-
-  const userLng =
-    currentLocation?.lng ?? currentLocation?.longitude;
-
-  const hasUserLocation =
-    currentLocation != null &&
-    isValidCoordinates(userLat, userLng);
-
+  const userLat = currentLocation?.lat ?? currentLocation?.latitude;
+  const userLng = currentLocation?.lng ?? currentLocation?.longitude;
+  const hasUserLocation = currentLocation != null && isValidCoordinates(userLat, userLng);
   const normalizedUserLocation = hasUserLocation
-    ? {
-        lat: Number(userLat),
-        lng: Number(userLng),
-      }
+    ? { lat: Number(userLat), lng: Number(userLng) }
     : null;
 
   const isSingle = Boolean(singleProperty);
+  const list = isSingle ? [singleProperty] : properties;
 
-  const list = isSingle
-    ? [singleProperty]
-    : properties;
-
-  /* Only listings with valid coordinates can be shown */
   const mappable = list.filter(
     (property) =>
       isValidCoordinates(property.lat, property.lng) ||
-      isValidCoordinates(
-        property.latitude,
-        property.longitude
-      )
+      isValidCoordinates(property.latitude, property.longitude)
   );
 
-  /* Preserve existing property selection behavior */
   const selected = isSingle
     ? singleProperty
-    : mappable.find(
-        (property) => property.id === selectedId
-      ) ||
-      mappable[0] ||
-      null;
+    : mappable.find((property) => property.id === selectedId) || mappable[0] || null;
 
   const selectedCoords = selected
-    ? [
-        selected.lat ?? selected.latitude,
-        selected.lng ?? selected.longitude,
-      ]
+    ? [selected.lat ?? selected.latitude, selected.lng ?? selected.longitude]
     : null;
-
   const hasSelectedCoordinates =
-    selectedCoords &&
-    isValidCoordinates(
-      selectedCoords[0],
-      selectedCoords[1]
-    );
-
-  /* Explicit property selection takes priority.
-     Otherwise, center on the user's location. */
-  const hasExplicitSelection =
-    isSingle || selectedId != null;
-
-  const DEFAULT_CENTER = DEFAULT_MAP_CENTER;
+    selectedCoords && isValidCoordinates(selectedCoords[0], selectedCoords[1]);
+  const hasExplicitSelection = isSingle || selectedId != null;
 
   const center = hasExplicitSelection && hasSelectedCoordinates
-    ? [
-        Number(selectedCoords[0]),
-        Number(selectedCoords[1]),
-      ]
+    ? [Number(selectedCoords[0]), Number(selectedCoords[1])]
     : normalizedUserLocation
-      ? [
-          normalizedUserLocation.lat,
-          normalizedUserLocation.lng,
-        ]
+      ? [normalizedUserLocation.lat, normalizedUserLocation.lng]
       : hasSelectedCoordinates
-        ? [
-            Number(selectedCoords[0]),
-            Number(selectedCoords[1]),
-          ]
-        : DEFAULT_CENTER;
+        ? [Number(selectedCoords[0]), Number(selectedCoords[1])]
+        : DEFAULT_MAP_CENTER;
 
-  const showMap = isSingle
-    ? mappable.length > 0
-    : true;
+  const showMap = isSingle ? mappable.length > 0 : true;
+  const tile = MAP_LAYERS[layer];
+  const hasSale = mappable.some((p) => p.type === 2);
+  const hasRent = mappable.some((p) => p.type === 1);
 
   return (
     <div className="re-pm">
+      {showMap && (
+        <div className="re-pm__layers" role="group" aria-label="Map layer">
+          <button
+            type="button"
+            className={layer === "street" ? "is-active" : ""}
+            onClick={() => setLayer("street")}
+          >
+            Map
+          </button>
+          <button
+            type="button"
+            className={layer === "satellite" ? "is-active" : ""}
+            onClick={() => setLayer("satellite")}
+          >
+            Satellite
+          </button>
+        </div>
+      )}
+
       {showMap ? (
         <MapContainer
           center={center}
@@ -245,77 +188,41 @@ export default function PropertyMap({
           zoomControl={false}
           className="re-leaflet re-pm__leaflet"
         >
-          <TileLayer
-            attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-            url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
-          />
-
+          <TileLayer key={layer} attribution={tile.attribution} url={tile.url} maxZoom={tile.maxZoom} />
           <ZoomControl position="bottomright" />
 
-          {/* User's current location */}
           {normalizedUserLocation && (
             <CircleMarker
-              center={[
-                normalizedUserLocation.lat,
-                normalizedUserLocation.lng,
-              ]}
-              radius={12}
-              pathOptions={{
-                color: "blue",
-                fillColor: "blue",
-                fillOpacity: 1,
-              }}
+              center={[normalizedUserLocation.lat, normalizedUserLocation.lng]}
+              radius={10}
+              pathOptions={{ color: "#1e40af", fillColor: "#3b82f6", fillOpacity: 0.9 }}
             />
           )}
 
-          {/* Property markers */}
           {mappable.map((property) => {
-            const lat =
-              property.lat ?? property.latitude;
-
-            const lng =
-              property.lng ?? property.longitude;
+            const lat = property.lat ?? property.latitude;
+            const lng = property.lng ?? property.longitude;
 
             return (
               <Marker
                 key={property.id}
-                position={[
-                  Number(lat),
-                  Number(lng),
-                ]}
-                icon={buildPinIcon(
-                  property.price,
-                  property.id === selected?.id
-                )}
-                zIndexOffset={
-                  property.id === selected?.id
-                    ? 1000
-                    : 0
-                }
+                position={[Number(lat), Number(lng)]}
+                icon={buildPinIcon(property, property.id === selected?.id)}
+                zIndexOffset={property.id === selected?.id ? 1000 : 0}
                 eventHandlers={{
-                  click: () =>
-                    !isSingle &&
-                    onSelect?.(property.id),
+                  click: () => !isSingle && onSelect?.(property.id),
                 }}
               />
             );
           })}
 
-          {/* Fly to selected property when appropriate */}
           {selected && hasExplicitSelection && (
-            <FlyToSelected
-              selected={selected}
-              single={isSingle}
-            />
+            <FlyToSelected selected={selected} single={isSingle} />
           )}
 
-          {/* Fly to user's location when no property is explicitly selected */}
-          {!hasExplicitSelection &&
-            normalizedUserLocation && (
-              <FlyToUserLocation
-                location={normalizedUserLocation}
-              />
-            )}
+          {!hasExplicitSelection && normalizedUserLocation && (
+            <FlyToUserLocation location={normalizedUserLocation} />
+          )}
         </MapContainer>
       ) : (
         <div className="re-pm__no-map">
@@ -324,27 +231,30 @@ export default function PropertyMap({
         </div>
       )}
 
-      {/* Desktop side panel */}
-      {!isSingle && selected && (
-        <aside className="re-pm__sidebar">
-          <PropertyCard
-            property={selected}
-            onViewDetails={onViewDetails}
-          />
-        </aside>
-      )}
-
-      {/* Mobile bottom card */}
-      {!isSingle && selected && (
-        <div className="re-pm__bottom">
-          <PropertyBottomCard
-            property={selected}
-            onViewDetails={onViewDetails}
-          />
+      {!isSingle && mappable.length > 0 && (
+        <div className="re-pm__legend">
+          {hasSale && (
+            <span><i className="is-sale" /> For Sale</span>
+          )}
+          {hasRent && (
+            <span><i className="is-rent" /> For Rent</span>
+          )}
+          <span className="re-pm__legend-count">{mappable.length} on map</span>
         </div>
       )}
 
-      {/* Single-property attribution chip */}
+      {!isSingle && selected && (
+        <aside className="re-pm__sidebar">
+          <PropertyCard property={selected} onViewDetails={onViewDetails} />
+        </aside>
+      )}
+
+      {!isSingle && selected && (
+        <div className="re-pm__bottom">
+          <PropertyBottomCard property={selected} onViewDetails={onViewDetails} />
+        </div>
+      )}
+
       {isSingle && selected && (
         <div className="re-pm__single-chip">
           <MapPin size={14} />
@@ -352,13 +262,10 @@ export default function PropertyMap({
         </div>
       )}
 
-      {/* No mappable listings fallback */}
       {!isSingle && mappable.length === 0 && (
         <div className="re-pm__no-map">
           <MapPin size={24} />
-          <p>
-            No listings with map coordinates are available.
-          </p>
+          <p>No listings with map coordinates are available.</p>
         </div>
       )}
     </div>

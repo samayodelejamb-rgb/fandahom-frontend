@@ -71,3 +71,66 @@
   font-size: 0.62rem !important;
   border-radius: var(--re-radius-sm) 0 0 0 !important;
 }
+
+/* Top-right tools: Map/Satellite switch and "My location" button */
+.re-loc-picker__tools {
+  position: absolute;
+  top: var(--re-space-2);
+  right: var(--re-space-2);
+  z-index: 1000;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+}
+.re-loc-picker__layers {
+  display: inline-flex;
+  background: var(--re-surface);
+  border: 1px solid var(--re-border);
+  border-radius: var(--re-radius-pill);
+  box-shadow: var(--re-shadow-sm);
+  overflow: hidden;
+}
+.re-loc-picker__layers button {
+  padding: 6px 12px;
+  background: transparent;
+  border: none;
+  font-size: 0.78rem;
+  font-weight: var(--re-font-weight-medium);
+  font-family: inherit;
+  color: var(--re-neutral-700);
+  cursor: pointer;
+}
+.re-loc-picker__layers button.is-active {
+  background: var(--re-primary-600);
+  color: #fff;
+}
+.re-loc-picker__locate {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  background: var(--re-surface);
+  color: var(--re-primary-700);
+  border: 1px solid var(--re-border);
+  border-radius: var(--re-radius-pill);
+  font-size: 0.78rem;
+  font-weight: var(--re-font-weight-medium);
+  font-family: inherit;
+  box-shadow: var(--re-shadow-sm);
+  cursor: pointer;
+}
+.re-loc-picker__locate:hover:not(:disabled) {
+  background: var(--re-neutral-200);
+}
+.re-loc-picker__locate:focus-visible {
+  outline: 2px solid var(--re-primary-600);
+  outline-offset: 2px;
+}
+.re-loc-picker__locate:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+.re-loc-picker__marker {
+  cursor: grab;
+}

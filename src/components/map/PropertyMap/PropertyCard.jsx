@@ -21,7 +21,9 @@ export default function PropertyCard({ property, onViewDetails, onToggleFav, fav
             <Heart size={18} fill={favorite ? "currentColor" : "none"} />
           </button>
         )}
-        <span className="re-pm-card__price">{formatPrice(p.price)}</span>
+        <span className="re-pm-card__price">
+          {formatPrice(p.price)}{p.type === 1 ? " /yr" : ""}
+        </span>
       </div>
 
       <div className="re-pm-card__body">

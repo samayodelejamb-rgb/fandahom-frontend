@@ -1,36 +1,43 @@
+/* Sign in / Sign up / Reset password: refined to match the founder's design
+   (Inter, green actions, rounded fields, soft depth). */
+
 .split-auth {
   min-height: 100vh;
   display: grid;
-  grid-template-columns: 0.85fr 1.15fr;
+  grid-template-columns: 0.9fr 1.1fr;
+  background: #fff;
+  font-family: var(--font-sans);
 }
 
+/* ---------- form side ---------- */
 .split-auth__form-side {
   display: flex;
   align-items: center;
   justify-content: center;
   padding: var(--space-xl);
+  background:
+    radial-gradient(520px 320px at 0% 0%, rgba(22, 163, 74, 0.07), transparent 70%),
+    #fff;
 }
 
 .split-auth__form-wrapper {
   width: 100%;
-  max-width: 380px;
+  max-width: 400px;
 }
 
 .split-auth__logo {
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  gap: 0.5rem;
-  font-weight: 700;
-  font-size: var(--font-size-lg);
-  color: var(--color-text);
-  text-decoration: none;
   margin-bottom: var(--space-xl);
+  text-decoration: none;
 }
 
 .split-auth__title {
   margin: 0 0 var(--space-lg) 0;
-  font-size: 1.6rem;
-  font-weight: 700;
+  color: var(--color-text);
+  font-size: 1.75rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
 }
 
 .split-auth__form {
@@ -41,9 +48,10 @@
 
 .split-auth__label {
   display: block;
+  margin-bottom: 0.35rem;
+  color: var(--color-text);
   font-size: 0.85rem;
   font-weight: 600;
-  margin-bottom: 0.35rem;
 }
 
 .split-auth__label .required {
@@ -52,54 +60,141 @@
 
 .split-auth__input {
   width: 100%;
-  padding: 0.75rem 0.9rem;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-sm);
-  font-size: var(--font-size-sm);
-  outline: none;
   box-sizing: border-box;
-  transition: border-color 0.15s ease;
+  padding: 0.8rem 0.95rem;
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  background: #f9fafb;
+  color: var(--color-text);
+  font-size: 0.92rem;
+  outline: none;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
+}
+
+.split-auth__input::placeholder {
+  color: var(--color-text-muted);
+}
+
+.split-auth__input:hover {
+  border-color: #d1d5db;
 }
 
 .split-auth__input:focus {
   border-color: var(--color-primary);
+  background: #fff;
+  box-shadow: 0 0 0 3px rgba(22, 163, 74, 0.15);
 }
 
 .split-auth__error {
-  color: var(--color-danger);
-  font-size: var(--font-size-sm);
   margin: 0;
+  padding: 0.6rem 0.8rem;
+  border-radius: 8px;
+  background: var(--color-danger-light);
+  color: var(--color-danger);
+  font-size: 0.85rem;
+}
+
+.split-auth__hint {
+  margin: 0 0 0.5rem 0;
+  color: var(--color-text-secondary);
+  font-size: 0.85rem;
+}
+
+.split-auth__hint--center {
+  margin: 0;
+  text-align: center;
+}
+
+.split-auth__info {
+  margin: 0 0 0.5rem 0;
+  color: var(--color-primary);
+  font-size: 0.85rem;
+}
+
+.split-auth__notice {
+  margin: 0 0 0.75rem 0;
+  color: var(--color-primary);
+  font-size: 0.88rem;
+}
+
+.split-auth__checkbox-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  color: var(--color-text-secondary);
+  font-size: 0.82rem;
+}
+
+.split-auth__checkbox-row input {
+  margin-top: 0.2rem;
+}
+
+.split-auth__link-btn {
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--color-primary);
+  font-size: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.split-auth__pw-rules {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.split-auth__pw-rules span {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--color-icon-bg);
+  color: var(--color-text-secondary);
+  font-size: 0.72rem;
+  font-weight: 600;
+}
+
+.split-auth__pw-rules span.is-met {
+  background: var(--color-primary-light);
+  color: var(--color-primary-dark);
 }
 
 .split-auth__submit-btn {
-  width: 100%;
-  padding: 0.8rem;
-  background: var(--color-primary);
-  color: white;
+  padding: 0.85rem 1rem;
   border: none;
-  border-radius: var(--radius-sm);
-  font-size: var(--font-size-sm);
+  border-radius: 10px;
+  background: var(--color-primary);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08), 0 4px 12px rgba(22, 163, 74, 0.25);
+  color: #fff;
+  font-size: 0.95rem;
   font-weight: 600;
   cursor: pointer;
-  margin-top: 0.25rem;
+  transition: background 0.15s ease, transform 0.1s ease, box-shadow 0.15s ease;
 }
 
-.split-auth__submit-btn:hover {
+.split-auth__submit-btn:hover:not(:disabled) {
   background: var(--color-primary-dark);
+}
+
+.split-auth__submit-btn:active:not(:disabled) {
+  transform: translateY(1px);
 }
 
 .split-auth__submit-btn:disabled {
   opacity: 0.6;
   cursor: not-allowed;
+  box-shadow: none;
 }
 
 .split-auth__footer-text {
   margin: var(--space-md) 0 0 0;
-  font-size: var(--font-size-sm);
+  color: var(--color-text-secondary);
+  font-size: 0.88rem;
 }
 
 .split-auth__footer-text a {
-  color: var(--color-primary);
+  color: var(--color-primary-dark);
   font-weight: 600;
   text-decoration: none;
 }
@@ -108,13 +203,20 @@
   text-decoration: underline;
 }
 
+.split-auth__terms-note {
+  margin: var(--space-md) 0 0 0;
+  color: var(--color-text-muted);
+  font-size: 0.78rem;
+}
+
 .split-auth__divider {
   display: flex;
   align-items: center;
-  gap: var(--space-sm);
-  margin: var(--space-lg) 0;
+  gap: 0.75rem;
+  margin: var(--space-lg) 0 var(--space-md) 0;
   color: var(--color-text-muted);
-  font-size: 0.8rem;
+  font-size: 0.78rem;
+  letter-spacing: 0.06em;
 }
 
 .split-auth__divider::before,
@@ -127,52 +229,66 @@
 
 .split-auth__social-btn {
   width: 100%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.6rem;
-  padding: 0.7rem;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-sm);
-  background: var(--color-surface);
-  font-size: var(--font-size-sm);
-  font-weight: 500;
-  cursor: not-allowed;
-  opacity: 0.6;
   margin-bottom: 0.6rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--color-border-strong);
+  border-radius: 10px;
+  background: var(--color-surface);
+  color: var(--color-text);
+  font-size: 0.9rem;
+  font-weight: 500;
 }
 
-.split-auth__terms-note {
-  font-size: 0.78rem;
-  color: var(--color-text-muted);
-  margin-top: var(--space-lg);
+.split-auth__social-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
 }
 
-.split-auth__terms-note a,
-.split-auth__terms-note button {
-  color: var(--color-primary);
-  background: none;
-  border: none;
-  padding: 0;
-  font: inherit;
-  cursor: pointer;
-  text-decoration: underline;
-}
-
+/* ---------- picture side ---------- */
 .split-auth__image-side {
   position: relative;
-  background-size: cover;
-  background-position: center;
+  overflow: hidden;
+  min-height: 100vh;
+  background:
+    radial-gradient(640px 420px at 80% 18%, rgba(226, 184, 102, 0.2), transparent 65%),
+    radial-gradient(560px 420px at 15% 85%, rgba(21, 128, 61, 0.24), transparent 70%),
+    #0b121b;
 }
 
+.split-auth__bg-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+/* darkens the bottom so the line of text stays readable */
 .split-auth__image-side::after {
   content: "";
   position: absolute;
   inset: 0;
-  background: linear-gradient(to top, rgba(0, 0, 0, 0.25), transparent 40%);
+  z-index: 1;
+  background: linear-gradient(180deg, rgba(7, 11, 16, 0.18) 35%, rgba(7, 11, 16, 0.82) 100%);
 }
 
-@media (max-width: 800px) {
+.split-auth__image-side::before {
+  content: "Find a place you'll love to call home.";
+  position: absolute;
+  left: 48px;
+  bottom: 56px;
+  z-index: 2;
+  max-width: 420px;
+  color: #fff;
+  font-size: 2rem;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.35);
+}
+
+@media (max-width: 900px) {
   .split-auth {
     grid-template-columns: 1fr;
   }
@@ -182,6 +298,7 @@
   }
 
   .split-auth__form-side {
-    padding: var(--space-lg) var(--space-md);
+    align-items: flex-start;
+    padding: var(--space-lg) var(--space-md) var(--space-2xl);
   }
 }

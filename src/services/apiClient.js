@@ -66,7 +66,9 @@ export async function fetchCsrfToken() {
     { credentials: "include" },
     STARTUP_TIMEOUT_MS
   );
-  const data = parseBody(await res.text());
+  const text = await res.text();
+  if (res.ok && looksLikeHtml(text)) throw new Error(FORWARDING_MESSAGE);
+  const data = parseBody(text);
   if (!res.ok || !data.csrf_token) {
     const error = new Error(`Couldn't start a secure session (status ${res.status}).`);
     error.status = res.status;
@@ -74,6 +76,26 @@ export async function fetchCsrfToken() {
   }
   csrfToken = data.csrf_token;
   return csrfToken;
+}
+
+// When the "/api" forwarding isn't active on the host (for example the
+// _redirects file didn't get deployed), the host answers API calls with the
+// website's own page, status 200. Spot that and say so plainly.
+const FORWARDING_MESSAGE =
+  "The site received its own web page instead of the server's reply, so the /api forwarding isn't active on this deployment. Check that the _redirects file was deployed.";
+
+function looksLikeHtml(text) {
+  return /^\s*(<!doctype html|<html)/i.test(text || "");
+}
+
+// A short, readable piece of the server's reply, for error messages.
+function snippet(text) {
+  const plain = (text || "")
+    .replace(/<style[\s\S]*?<\/style>|<script[\s\S]*?<\/script>/gi, " ")
+    .replace(/<[^>]+>/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+  return plain ? plain.slice(0, 300) : "(empty reply)";
 }
 
 // Reads a response body as JSON without crashing on an HTML error page.
@@ -126,18 +148,24 @@ export async function apiRequest(
   );
 
   // Empty-body responses (e.g. logout, delete) have no JSON to parse.
-  const data = parseBody(await res.text());
+  const text = await res.text();
+  if (res.ok && looksLikeHtml(text)) throw new Error(FORWARDING_MESSAGE);
+  const data = parseBody(text);
 
-  // A 403 about CSRF usually means our cached token went stale (e.g. the
-  // session changed). Fetch a fresh one and try the request once more.
-  if (
-    res.status === 403 &&
-    isMutating &&
-    !isRetry &&
-    /csrf/i.test(data?.error || data?.detail || "")
-  ) {
-    await fetchCsrfToken();
-    return apiRequest(path, { method, body, isJson, timeoutMs }, true);
+  // A 403 on a POST/PATCH/DELETE is very often a stale CSRF token (the server's
+  // refusal can be a plain web page, so we can't rely on reading the reason).
+  // Fetch a fresh token and try the request once more.
+  if (res.status === 403 && isMutating && !isRetry) {
+    let refreshed = false;
+    try {
+      await fetchCsrfToken();
+      refreshed = true;
+    } catch {
+      // fall through to the normal error below
+    }
+    if (refreshed) {
+      return apiRequest(path, { method, body, isJson, timeoutMs }, true);
+    }
   }
 
   if (res.status === 401 && !AUTH_PATHS.includes(path)) {
@@ -148,7 +176,13 @@ export async function apiRequest(
   }
 
   if (!res.ok) {
-    const message = data?.error || `Request failed with status ${res.status}`;
+    let message = data?.error || data?.detail;
+    if (!message) {
+      message =
+        res.status === 403
+          ? `The server refused this request (403) at ${path}. Server said: ${snippet(text)}`
+          : `Request failed with status ${res.status}`;
+    }
     const error = new Error(message);
     error.status = res.status;
     throw error;

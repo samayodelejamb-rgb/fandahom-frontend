@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { DEFAULT_FILTERS } from "./filterDefaults";
 import "./FilterPanel.css";
 
 const TYPES = [
@@ -13,16 +14,6 @@ const TAGS = [
   { value: "2", label: "Hot" },
   { value: "3", label: "Featured" },
 ];
-
-export const DEFAULT_FILTERS = {
-  minPrice: "",
-  maxPrice: "",
-  bedrooms: "",
-  bathrooms: "",
-  type: "",
-  tag: "",
-  swimmingPool: false,
-};
 
 function FilterPanel({ filters, onApply, onClear }) {
   const [localFilters, setLocalFilters] = useState(filters);

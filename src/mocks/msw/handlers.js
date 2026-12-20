@@ -340,7 +340,8 @@ const PLACEHOLDER_IMAGE = "https://placehold.co/800x600/e2e8f0/94a3b8?text=No+Im
 //                    DETAIL endpoint (detail = true): every ready image and
 //                    video, cover first, then by sort_order.
 function publicListing(l, detail = false) {
-  const { _ownerId, ...rest } = l;
+  const rest = { ...l };
+  delete rest._ownerId;
   const ready = readyListingMedia(l.id);
   const cover = ready.find((m) => m.media_type === "image") || null;
 

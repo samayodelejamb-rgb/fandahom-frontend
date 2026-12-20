@@ -2,6 +2,7 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import "./index.css";
 import App from "./App.jsx";
+import MockBackendWarning from "./components/common/MockBackendWarning.jsx";
 import { USING_MOCK_API } from "./config";
 
 // How long we wait for the mock backend's service worker before giving up.
@@ -32,32 +33,6 @@ function safeSessionSet(key, value) {
   } catch {
     /* ignore */
   }
-}
-
-// Shown only when the mock backend couldn't start. Inline styles so it
-// doesn't depend on any CSS file.
-function MockBackendWarning() {
-  return (
-    <div
-      style={{
-        position: "fixed",
-        left: 0,
-        right: 0,
-        bottom: 0,
-        zIndex: 9999,
-        padding: "0.85rem 1rem",
-        background: "#101c34",
-        color: "white",
-        fontSize: "0.85rem",
-        lineHeight: 1.5,
-        textAlign: "center",
-      }}
-    >
-      The demo backend couldn&apos;t start in this browser, so listings and login won&apos;t
-      work. If you opened this link inside WhatsApp, Instagram or a similar app, open it in
-      Safari or Chrome instead.
-    </div>
-  );
 }
 
 class SkipMock extends Error {}

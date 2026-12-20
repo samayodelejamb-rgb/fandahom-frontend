@@ -1,35 +1,38 @@
 :root {
   /* Core palette */
-  --color-bg: #f4f6fb;
+  --color-bg: #f8fafc;
   --color-surface: #ffffff;
-  --color-border: #e2e5ec;
+  --color-surface-elevated: #ffffff;
+  --color-border: #e2e8f0;
+  --color-border-strong: #cbd5e1;
 
-  --color-text: #101828;
-  --color-text-secondary: #667085;
-  --color-text-muted: #98a2b3;
+  --color-text: #0f172a;
+  --color-text-secondary: #475569;
+  --color-text-muted: #64748b;
 
-  /* Primary: deep trustworthy blue */
-  --color-primary: #1e40af;
-  --color-primary-light: #eaf0ff;
-  --color-primary-dark: #17337f;
+  /* Primary emerald */
+  --color-primary: #16a34a;
+  --color-primary-light: #f0fdf4;
+  --color-primary-soft: #dcfce7;
+  --color-primary-dark: #15803d;
 
-  /* Accent: warm gold, for "premium" touches */
-  --color-accent: #c08a1f;
-  --color-accent-light: #fbf1dc;
+  /* Secondary brand blue */
+  --color-brand-blue: #1e40af;
 
-  /* Deep navy, for logo mark / dark buttons / tags */
-  --color-navy: #101c34;
-  --color-navy-dark: #0a1224;
-
+  /* Accent & semantic states */
+  --color-accent: #f59e0b;
+  --color-accent-light: #fffbeb;
+  --color-navy: #0f172a;
   --color-danger: #dc2626;
   --color-danger-light: #fef2f2;
+  --color-icon-bg: #f1f5f9;
+  --color-input-bg: #ffffff;
 
-  --color-icon-bg: #eef1f6;
-
-  --font-serif: "Playfair Display", Georgia, serif;
+  /* Typography */
+  --font-sans: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-serif: Georgia, "Times New Roman", serif;
 
   /* Spacing */
-  --space-xs: 0.4rem;
   --space-sm: 0.75rem;
   --space-md: 1rem;
   --space-lg: 1.5rem;
@@ -39,17 +42,17 @@
   /* Radius */
   --radius-sm: 8px;
   --radius-md: 12px;
-  --radius-lg: 18px;
-  --radius-full: 50%;
+  --radius-lg: 16px;
+  --radius-full: 9999px;
 
   /* Shadows */
-  --shadow-sm: 0 1px 3px rgba(16, 24, 40, 0.06);
-  --shadow-md: 0 6px 18px rgba(16, 24, 40, 0.1);
-  --shadow-lg: 0 12px 30px rgba(16, 24, 40, 0.14);
+  --shadow-xs: 0 1px 2px rgba(15, 23, 42, 0.05);
+  --shadow-sm: 0 2px 8px rgba(15, 23, 42, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04);
+  --shadow-md: 0 8px 24px rgba(15, 23, 42, 0.08);
+  --shadow-lg: 0 18px 42px rgba(15, 23, 42, 0.14);
 
-  /* Typography */
+  /* Typography scale */
   --font-size-sm: 0.85rem;
-  --font-size-base: 1rem;
   --font-size-lg: 1.3rem;
   --font-size-xl: 2rem;
 }

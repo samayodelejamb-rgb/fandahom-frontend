@@ -1,3 +1,4 @@
+import { useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { createListing } from "../../services/listingApi";
 import ListingForm from "../../components/listing-form/ListingForm";
@@ -5,13 +6,17 @@ import "./CreateListingPage.css";
 
 function CreateListingPage() {
   const navigate = useNavigate();
+  const redirectTimerRef = useRef(null);
+
+  useEffect(() => () => clearTimeout(redirectTimerRef.current), []);
 
   // Step 1 of 2: save the details. The backend creates the listing as a
   // DRAFT (not public yet). Publishing happens on the next page, after
   // at least one image has been uploaded.
   const handleCreate = async (payload) => {
     const listing = await createListing(payload);
-    setTimeout(() => {
+    clearTimeout(redirectTimerRef.current);
+    redirectTimerRef.current = setTimeout(() => {
       navigate(`/listing-media/${listing.id}`);
     }, 900);
   };

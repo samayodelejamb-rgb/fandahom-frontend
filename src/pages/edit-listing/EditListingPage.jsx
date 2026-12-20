@@ -1,7 +1,8 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useParams, useNavigate, Link } from "react-router-dom";
 import { fetchListing, updateListing } from "../../services/listingApi";
-import ListingForm, { listingToFormValues } from "../../components/listing-form/ListingForm";
+import ListingForm from "../../components/listing-form/ListingForm";
+import { listingToFormValues } from "../../components/listing-form/listingFormUtils";
 import "../create-listing/CreateListingPage.css"; // reuses the same page-wrapper styles
 
 function EditListingPage() {
@@ -10,6 +11,9 @@ function EditListingPage() {
   const [listing, setListing] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const redirectTimerRef = useRef(null);
+
+  useEffect(() => () => clearTimeout(redirectTimerRef.current), []);
 
   useEffect(() => {
     let cancelled = false;
@@ -35,18 +39,19 @@ function EditListingPage() {
 
   const handleUpdate = async (payload) => {
     await updateListing(id, payload);
-    setTimeout(() => {
+    clearTimeout(redirectTimerRef.current);
+    redirectTimerRef.current = setTimeout(() => {
       navigate("/my-listings", { state: { justCreatedId: Number(id) } });
     }, 900);
   };
 
   if (loading) {
-    return <p style={{ padding: "3rem", textAlign: "center" }}>Loading listing...</p>;
+    return <p className="fh-page-state">Loading listing...</p>;
   }
 
   if (error || !listing) {
     return (
-      <div style={{ padding: "3rem", textAlign: "center" }}>
+      <div className="fh-page-state">
         <p>{error || "Listing not found."}</p>
         <Link to="/my-listings">Back to My Listings</Link>
       </div>

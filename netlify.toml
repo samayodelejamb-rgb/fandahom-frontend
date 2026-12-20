@@ -1,0 +1,23 @@
+# Netlify deploy settings for Fandahom.
+
+[build]
+  command = "npm run build"
+  publish = "dist"
+
+[build.environment]
+  # Vite 8 needs a recent Node.
+  NODE_VERSION = "22"
+  # "/api" = talk to the REAL backend through this site's own address (the
+  # proxy rule below). Leave it empty and the app falls back to demo mock data.
+  VITE_API_URL = "/api"
+
+# Calls to /api/* are forwarded to the real backend by the edge function in
+# netlify/edge-functions/api-proxy.js (it runs before the rules below). It is a
+# function, not a redirect rule, because the backend's CSRF check needs the
+# Origin header replaced, which a redirect rule can't do.
+
+# Everything else is the single-page app.
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200

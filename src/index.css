@@ -4,29 +4,135 @@
   box-sizing: border-box;
 }
 
-html, body {
+html,
+body {
   margin: 0;
-  overflow-x: hidden;
-  max-width: 100%;
+  width: 100%;
+  overflow-x: clip;
 }
 
 html {
-  font-size: 85%; /* shrinks all rem-based spacing/type app-wide,
-    mimicking a more compact, zoomed-out browser feel */
+  font-size: 85%;
+  scroll-behavior: smooth;
+  -webkit-text-size-adjust: 100%;
+  accent-color: var(--color-primary);
 }
 
 body {
-  font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+  font-family: var(--font-sans);
   background: var(--color-bg);
   color: var(--color-text);
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+
+h1,
+h2,
+h3,
+h4 {
+  letter-spacing: -0.015em;
 }
 
 a {
   color: inherit;
 }
 
-img, video {
+img,
+video {
   max-width: 100%;
   height: auto;
   display: block;
+}
+
+button,
+input,
+select,
+textarea {
+  font-family: inherit;
+}
+
+dialog:modal {
+  overscroll-behavior: contain;
+}
+
+dialog::backdrop {
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+.fh-status-center {
+  min-height: 55vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2rem 1rem;
+  color: var(--color-text-secondary);
+  font-size: 0.95rem;
+}
+
+.fh-page-state {
+  padding: 3rem 1rem;
+  text-align: center;
+  color: var(--color-text-secondary);
+}
+
+.fh-error-note {
+  color: var(--color-danger);
+}
+
+.fh-muted-note {
+  color: var(--color-text-secondary);
+}
+
+.fh-notfound {
+  max-width: 500px;
+  margin: 4rem auto;
+  padding: 1rem;
+  text-align: center;
+}
+
+.fh-notfound__title {
+  margin: 0 0 0.5rem 0;
+  font-size: 3rem;
+  color: var(--color-navy);
+}
+
+.fh-notfound__text {
+  margin: 0 0 1.5rem 0;
+  color: var(--color-text-secondary);
+}
+
+.fh-mock-warning {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 9999;
+  padding: 0.85rem 1rem;
+  background: #101c34;
+  color: #ffffff;
+  font-size: 0.85rem;
+  line-height: 1.5;
+  text-align: center;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }

@@ -2,7 +2,7 @@
   position: relative;
   overflow: hidden;
   min-height: 100vh;
-  background: #eef0fa;
+  background: var(--color-bg);
 }
 
 .profile-page-bg::before,
@@ -10,7 +10,7 @@
   content: "";
   position: absolute;
   border-radius: 50%;
-  background: radial-gradient(circle, rgba(30, 64, 175, 0.1), transparent 70%);
+  background: radial-gradient(circle, rgba(22, 163, 74, 0.1), transparent 70%);
   pointer-events: none;
   z-index: 0;
 }
@@ -137,7 +137,7 @@
 }
 
 .profile-page__edit-btn:hover {
-  background: #dbe6ff;
+  background: var(--color-primary-soft);
 }
 
 .profile-page__form {
@@ -157,8 +157,10 @@
 
 .profile-page__input {
   padding: 0.6rem 0.85rem;
-  border: 1px solid var(--color-border);
+  border: 1px solid var(--color-border-strong);
   border-radius: var(--radius-sm);
+  background: var(--color-input-bg);
+  color: var(--color-text);
   font-size: 0.9rem;
   outline: none;
   width: 100%;
@@ -324,4 +326,23 @@
   .profile-page__row {
     padding: var(--space-sm) var(--space-md);
   }
+}
+
+/* ---------- refinement touches ---------- */
+.profile-page__file-input {
+  display: none;
+}
+
+.profile-page__avatar {
+  box-shadow: 0 0 0 3px var(--color-surface), 0 0 0 5px var(--fh-green-line);
+}
+
+.profile-page__edit-btn,
+.profile-page__save-btn {
+  transition: background 0.15s ease, color 0.15s ease, transform 0.1s ease;
+}
+
+.profile-page__edit-btn:active,
+.profile-page__save-btn:active {
+  transform: translateY(1px);
 }

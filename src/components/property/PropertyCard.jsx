@@ -1,11 +1,9 @@
 import { Link, useNavigate } from "react-router-dom";
-import { Heart, MapPin, BedDouble, Bath } from "lucide-react";
-import { useAuth } from "../../context/AuthContext";
+import { Heart } from "lucide-react";
+import { useAuth } from "../../context/useAuth";
 import { getCoverImage } from "../../utils/listingImages";
+import { TYPE_LABELS, TAG_LABELS } from "../../utils/listingView";
 import "./PropertyCard.css";
-
-const TYPE_LABELS = { 1: "For Rent", 2: "For Sale" };
-const TAG_LABELS = { 1: "New", 2: "Hot", 3: "Featured" };
 
 function PropertyCard({ listing }) {
   const { isAuthenticated, wishlist, toggleWishlist } = useAuth();
@@ -14,56 +12,73 @@ function PropertyCard({ listing }) {
 
   const handleHeartClick = (e) => {
     e.preventDefault();
+    e.stopPropagation();
     if (!isAuthenticated) {
-      // Carry which property they were trying to save, so after they
-      // sign in/register we can save it automatically and drop them
-      // straight on that listing instead of a generic page.
       navigate("/login", { state: { pendingWishlistId: listing.id } });
       return;
     }
     toggleWishlist(listing.id);
   };
 
+  const specs = [
+    listing.bedrooms != null ? `${listing.bedrooms} bds` : null,
+    listing.bathrooms != null ? `${listing.bathrooms} ba` : null,
+    TYPE_LABELS[listing.type] || null,
+  ].filter(Boolean);
+
   return (
-    <Link to={`/property/${listing.id}`} className="property-card">
+    <article className="property-card">
       <div className="property-card__image-wrapper">
         <img
           src={getCoverImage(listing)}
           alt={listing.title}
           className="property-card__image"
+          loading="lazy"
         />
 
-        <span className="property-card__tag">{TYPE_LABELS[listing.type] || "Listing"}</span>
-        {listing.tag && (
-          <span className="property-card__tag property-card__tag--secondary">
-            {TAG_LABELS[listing.tag]}
-          </span>
-        )}
-        <button className="property-card__heart" onClick={handleHeartClick}>
-          <Heart size={16} fill={isSaved ? "#dc2626" : "none"} color={isSaved ? "#dc2626" : "#333"} />
+        <div className="property-card__badges">
+          <span className="property-card__tag">{TYPE_LABELS[listing.type] || "Listing"}</span>
+          {listing.tag && TAG_LABELS[listing.tag] && (
+            <span className={`property-card__tag property-card__tag--t${listing.tag}`}>
+              {TAG_LABELS[listing.tag]}
+            </span>
+          )}
+        </div>
+
+        <button
+          type="button"
+          className="property-card__heart"
+          onClick={handleHeartClick}
+          aria-label={isSaved ? "Remove from saved homes" : "Save home"}
+        >
+          <Heart
+            size={16}
+            fill={isSaved ? "#dc2626" : "rgba(15, 23, 42, 0.45)"}
+            color="#fff"
+            strokeWidth={2}
+          />
         </button>
       </div>
 
       <div className="property-card__body">
-        <h4 className="property-card__title">{listing.title}</h4>
-        <p className="property-card__location">
-          <MapPin size={14} /> {listing.address}
+        <p className="property-card__price">
+          ₦{Number(listing.price).toLocaleString()}
+          {listing.type === 1 && <span className="property-card__per"> /yr</span>}
         </p>
-        <p className="property-card__price">₦{listing.price.toLocaleString()}</p>
-
-        <div className="property-card__stats">
-          {listing.bedrooms != null && (
-            <span className="property-card__stat"><BedDouble size={14} /> {listing.bedrooms} Beds</span>
-          )}
-          {listing.bathrooms != null && (
-            <span className="property-card__stat"><Bath size={14} /> {listing.bathrooms} Baths</span>
-          )}
-          {listing.swimming_pool && (
-            <span className="property-card__stat">Pool</span>
-          )}
-        </div>
+        {specs.length > 0 && <div className="property-card__specs">{specs.join("  |  ")}</div>}
+        <h4 className="property-card__title">
+          <Link to={`/property/${listing.id}`} className="property-card__link">
+            {listing.title}
+          </Link>
+        </h4>
+        <p className="property-card__address">{listing.address}</p>
+        {listing.swimming_pool && (
+          <div className="property-card__chips">
+            <span className="property-card__chip">Swimming Pool</span>
+          </div>
+        )}
       </div>
-    </Link>
+    </article>
   );
 }
 
