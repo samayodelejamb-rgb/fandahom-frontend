@@ -10,7 +10,6 @@
   --re-accent-50: #fffbeb;
   --re-accent-100: #fef3c7;
   --re-accent-400: #f59e0b;
-  --re-accent-500: #d97706;
   --re-accent-700: #92400e;
 
   --re-success-500: #16a34a;
@@ -46,7 +45,6 @@
   --re-shadow-lg: var(--shadow-lg);
   --re-shadow-xl: var(--shadow-lg);
 
-  --re-space-1: 4px;
   --re-space-2: 8px;
   --re-space-3: 12px;
   --re-space-4: 16px;
@@ -122,38 +120,6 @@
 .re-btn--primary:hover {
   background-color: var(--re-primary-700);
   box-shadow: var(--re-shadow-md);
-}
-
-.re-btn--accent {
-  background-color: var(--re-accent-400);
-  color: #0f172a;
-  box-shadow: var(--re-shadow-sm);
-}
-
-.re-btn--accent:hover {
-  background-color: var(--re-accent-500);
-  box-shadow: var(--re-shadow-md);
-}
-
-.re-btn--ghost {
-  background-color: var(--re-surface);
-  color: var(--re-text);
-  border-color: var(--re-border-strong);
-}
-
-.re-btn--ghost:hover {
-  border-color: var(--re-primary-600);
-  color: var(--re-primary-700);
-  background-color: var(--re-primary-50);
-}
-
-.re-btn--dark {
-  background-color: var(--re-neutral-900);
-  color: #ffffff;
-}
-
-.re-btn--dark:hover {
-  background-color: #020617;
 }
 
 .re-leaflet {

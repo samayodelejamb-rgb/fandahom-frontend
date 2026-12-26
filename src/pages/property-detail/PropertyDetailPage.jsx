@@ -1,5 +1,5 @@
-import { useState, useEffect, useRef, useId } from "react";
-import { useParams, Link, useNavigate } from "react-router-dom";
+import { useState, useEffect, useRef } from "react";
+import { useParams, Link } from "react-router-dom";
 import {
   ArrowLeft,
   MapPin,
@@ -14,262 +14,30 @@ import {
   Share2,
   Check,
   Images,
-  X,
-  ChevronLeft,
-  ChevronRight,
   Waves,
   Hash,
   Phone,
   Mail,
-  Calculator,
   Building2,
 } from "lucide-react";
-import { useAuth } from "../../context/useAuth";
+import { useWishlistAction } from "../../hooks/useWishlistAction";
 import { fetchListing, fetchListings } from "../../services/listingApi";
 import PropertyCard from "../../components/property/PropertyCard";
 import { getGalleryMedia } from "../../utils/listingImages";
-import { isValidCoordinates } from "../../utils/mapHelpers";
+import { isValidCoordinates, formatPrice } from "../../utils/mapHelpers";
 import { TYPE_LABELS, TAG_LABELS, refCode, timeAgo } from "../../utils/listingView";
 import PropertyMiniMap from "../../components/map/PropertyMiniMap";
+import MediaLightbox from "./MediaLightbox";
+import PaymentCalculator from "./PaymentCalculator";
 import "../../styles/fh-theme.css";
 import "./PropertyDetailPage.css";
-import "./PropertyGalleryVideo.css";
 
 const TOUR_DAYS = ["Tomorrow", "This Weekend", "Next Week"];
 const TOUR_TIMES = ["Morning (9–12)", "Afternoon (12–4)", "Evening (4–6)"];
 
-function MediaLightbox({ items, activeIndex, title, onSelect, onClose }) {
-  const dialogRef = useRef(null);
-  const closeBtnRef = useRef(null);
-  const titleId = useId();
-  const current = items[activeIndex] || items[0];
-
-  useEffect(() => {
-    const dialog = dialogRef.current;
-    if (!dialog) return undefined;
-    if (!dialog.open) {
-      dialog.showModal();
-      closeBtnRef.current?.focus();
-    }
-
-    let pressedOutside = false;
-    const isOutside = (e) => {
-      const r = dialog.getBoundingClientRect();
-      return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
-    };
-
-    const handlePointerDown = (e) => {
-      if (!("closedBy" in HTMLDialogElement.prototype)) {
-        pressedOutside = isOutside(e);
-      }
-    };
-    const handlePointerUp = (e) => {
-      if (!("closedBy" in HTMLDialogElement.prototype) && pressedOutside && isOutside(e)) {
-        dialog.close();
-      }
-      pressedOutside = false;
-    };
-
-    dialog.addEventListener("pointerdown", handlePointerDown);
-    dialog.addEventListener("pointerup", handlePointerUp);
-    return () => {
-      dialog.removeEventListener("pointerdown", handlePointerDown);
-      dialog.removeEventListener("pointerup", handlePointerUp);
-    };
-  }, []);
-
-  useEffect(() => {
-    const dialog = dialogRef.current;
-    if (!dialog) return undefined;
-    const handleKeyDown = (e) => {
-      if (e.key === "ArrowRight") onSelect((activeIndex + 1) % items.length);
-      else if (e.key === "ArrowLeft") onSelect((activeIndex - 1 + items.length) % items.length);
-    };
-    dialog.addEventListener("keydown", handleKeyDown);
-    return () => dialog.removeEventListener("keydown", handleKeyDown);
-  }, [activeIndex, items.length, onSelect]);
-
-  return (
-    <dialog
-      ref={dialogRef}
-      className="pd-lightbox"
-      aria-labelledby={titleId}
-      closedby="any"
-      onClose={onClose}
-    >
-      <div className="pd-lightbox__bar">
-        <h1 id={titleId} className="pd-lightbox__title">
-          {title} <span>({activeIndex + 1} of {items.length})</span>
-        </h1>
-        <button
-          ref={closeBtnRef}
-          type="button"
-          className="pd-lightbox__close"
-          onClick={() => dialogRef.current?.close()}
-          aria-label="Close gallery"
-          autoFocus
-        >
-          <X size={20} /> Close
-        </button>
-      </div>
-
-      <div className="pd-lightbox__stage">
-        {items.length > 1 && (
-          <button
-            type="button"
-            className="pd-lightbox__nav pd-lightbox__nav--prev"
-            onClick={() => onSelect((activeIndex - 1 + items.length) % items.length)}
-            aria-label="Previous media"
-          >
-            <ChevronLeft size={24} />
-          </button>
-        )}
-
-        <div className="pd-lightbox__media">
-          {current.type === "video" ? (
-            <video key={current.url} src={current.url} controls autoPlay playsInline />
-          ) : (
-            <img src={current.url} alt={`${title} (${activeIndex + 1} of ${items.length})`} />
-          )}
-        </div>
-
-        {items.length > 1 && (
-          <button
-            type="button"
-            className="pd-lightbox__nav pd-lightbox__nav--next"
-            onClick={() => onSelect((activeIndex + 1) % items.length)}
-            aria-label="Next media"
-          >
-            <ChevronRight size={24} />
-          </button>
-        )}
-      </div>
-
-      {items.length > 1 && (
-        <div className="pd-lightbox__strip">
-          {items.map((item, idx) => (
-            <button
-              key={`${item.id}-${idx}`}
-              type="button"
-              className={`pd-lightbox__thumb ${idx === activeIndex ? "is-active" : ""}`}
-              onClick={() => onSelect(idx)}
-              aria-label={`View item ${idx + 1}`}
-            >
-              {item.type === "video" ? (
-                <video src={item.url} muted preload="metadata" />
-              ) : (
-                <img src={item.url} alt="" />
-              )}
-            </button>
-          ))}
-        </div>
-      )}
-    </dialog>
-  );
-}
-
-function PaymentCalculator({ price, isRent }) {
-  const [downPct, setDownPct] = useState(20);
-  const [ratePct, setRatePct] = useState(18);
-  const [years, setYears] = useState(15);
-
-  if (isRent) {
-    const monthly = Math.round(price / 12);
-    return (
-      <div className="pd-panel pd-calc">
-        <div className="pd-calc__head">
-          <Calculator size={18} />
-          <h3>Rental Cost Breakdown</h3>
-        </div>
-        <div className="pd-calc__big fh-tabular">
-          &#8358;{monthly.toLocaleString()}
-          <span> /month equivalent</span>
-        </div>
-        <div className="pd-calc__rows">
-          <div>
-            <span>Annual Rent</span>
-            <strong className="fh-tabular">&#8358;{price.toLocaleString()}</strong>
-          </div>
-          <div>
-            <span>6-Month Equivalent</span>
-            <strong className="fh-tabular">&#8358;{Math.round(price / 2).toLocaleString()}</strong>
-          </div>
-        </div>
-        <p className="pd-calc__note">
-          Estimate only. Confirm agency, legal, or service fees directly with the lister.
-        </p>
-      </div>
-    );
-  }
-
-  const downPayment = Math.round((price * downPct) / 100);
-  const principal = Math.max(0, price - downPayment);
-  const monthlyRate = ratePct / 100 / 12;
-  const totalMonths = years * 12;
-  const monthlyPayment =
-    monthlyRate === 0
-      ? Math.round(principal / totalMonths)
-      : Math.round(
-          (principal * (monthlyRate * Math.pow(1 + monthlyRate, totalMonths))) /
-            (Math.pow(1 + monthlyRate, totalMonths) - 1)
-        );
-
-  return (
-    <div className="pd-panel pd-calc">
-      <div className="pd-calc__head">
-        <Calculator size={18} />
-        <h3>Estimated Monthly Payment</h3>
-      </div>
-
-      <div className="pd-calc__big fh-tabular">
-        &#8358;{monthlyPayment.toLocaleString()}
-        <span> /month</span>
-      </div>
-
-      <div className="pd-calc__controls">
-        <label>
-          <span>Down Payment ({downPct}% · &#8358;{downPayment.toLocaleString()})</span>
-          <input
-            type="range"
-            min="10"
-            max="70"
-            step="5"
-            value={downPct}
-            onChange={(e) => setDownPct(Number(e.target.value))}
-          />
-        </label>
-
-        <div className="pd-calc__two">
-          <label>
-            <span>Interest Rate (%)</span>
-            <select value={ratePct} onChange={(e) => setRatePct(Number(e.target.value))}>
-              {[12, 15, 18, 21, 24, 28].map((r) => (
-                <option key={r} value={r}>{r}% p.a.</option>
-              ))}
-            </select>
-          </label>
-          <label>
-            <span>Term (Years)</span>
-            <select value={years} onChange={(e) => setYears(Number(e.target.value))}>
-              {[5, 10, 15, 20, 25].map((y) => (
-                <option key={y} value={y}>{y} years</option>
-              ))}
-            </select>
-          </label>
-        </div>
-      </div>
-
-      <p className="pd-calc__note">
-        Principal &#8358;{principal.toLocaleString()} over {years} years. For planning estimates only.
-      </p>
-    </div>
-  );
-}
-
 function PropertyDetailPage() {
   const { id } = useParams();
-  const navigate = useNavigate();
-  const { isAuthenticated, wishlist, toggleWishlist } = useAuth();
+  const { isSaved, toggleSave } = useWishlistAction();
 
   const [listing, setListing] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -359,7 +127,7 @@ function PropertyDetailPage() {
 
   const gallery = getGalleryMedia(listing);
   const sideThumbs = gallery.slice(1, 5);
-  const isSaved = wishlist?.includes(listing.id);
+  const saved = isSaved(listing.id);
   const isRent = listing.type === 1;
   const listedAgo = timeAgo(listing.created_at);
   const hasCoords = isValidCoordinates(listing.latitude, listing.longitude);
@@ -370,13 +138,7 @@ function PropertyDetailPage() {
     setLightboxOpen(true);
   };
 
-  const handleSave = () => {
-    if (!isAuthenticated) {
-      navigate("/login", { state: { pendingWishlistId: listing.id } });
-      return;
-    }
-    toggleWishlist(listing.id);
-  };
+  const handleSave = () => toggleSave(listing.id);
 
   const handleShare = async () => {
     const shareUrl = window.location.href;
@@ -419,10 +181,10 @@ function PropertyDetailPage() {
           <button type="button" className="pd-util-btn" onClick={handleSave}>
             <Heart
               size={16}
-              fill={isSaved ? "#dc2626" : "none"}
-              color={isSaved ? "#dc2626" : "currentColor"}
+              fill={saved ? "#dc2626" : "none"}
+              color={saved ? "#dc2626" : "currentColor"}
             />
-            {isSaved ? "Saved" : "Save"}
+            {saved ? "Saved" : "Save"}
           </button>
 
           <button type="button" className="pd-util-btn" onClick={handleShare}>
@@ -482,7 +244,7 @@ function PropertyDetailPage() {
                   {item.type === "video" ? (
                     <>
                       <video src={item.url} muted preload="metadata" />
-                      <span className="pd-gallery__play">
+                      <span className="pd-mosaic__play">
                         <Play size={18} fill="currentColor" />
                       </span>
                     </>
@@ -520,7 +282,7 @@ function PropertyDetailPage() {
 
             <div className="pd-summary__hero-row">
               <div className="pd-info__price fh-tabular">
-                &#8358;{Number(listing.price).toLocaleString()}
+                {formatPrice(listing.price)}
                 {isRent && <span className="pd-info__per"> /year</span>}
               </div>
 

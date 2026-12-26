@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 import "leaflet/dist/leaflet.css";
 import { fetchAllListings } from "../../services/listingApi";
+import { useNearMe } from "../../hooks/useNearMe";
 import { toMapListings, isValidCoordinates, formatPriceCompact } from "../../utils/mapHelpers";
 import { CITY_CHIPS } from "../../utils/listingView";
 import PropertyMap from "../../components/map/PropertyMap";
@@ -40,6 +41,7 @@ export default function MapView() {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const focusId = Number(searchParams.get("focus")) || null;
+  const initialFocusIdRef = useRef(focusId);
   const query = searchParams.get("search") || "";
   const urlType = searchParams.get("type") || "";
 
@@ -65,11 +67,17 @@ export default function MapView() {
   const [maxPrice, setMaxPrice] = useState(null);
   const [bedrooms, setBedrooms] = useState("");
 
-  const [nearMe, setNearMe] = useState(false);
-  const [radius, setRadius] = useState(DEFAULT_RADIUS);
-  const [userLocation, setUserLocation] = useState(null);
-  const [geoLoading, setGeoLoading] = useState(false);
-  const [geoError, setGeoError] = useState(null);
+  const {
+    nearMe,
+    radius,
+    setRadius,
+    userLocation,
+    geoLoading,
+    geoError,
+    setGeoError,
+    requestNearMe,
+    clearNearMe,
+  } = useNearMe(DEFAULT_RADIUS);
 
   const [topOffset, setTopOffset] = useState(0);
   useEffect(() => {
@@ -109,7 +117,7 @@ export default function MapView() {
         const mapped = toMapListings(data.listings);
         setListings(mapped);
 
-        const preferId = firstLoadDone.current ? null : focusId;
+        const preferId = firstLoadDone.current ? null : initialFocusIdRef.current;
         firstLoadDone.current = true;
         setActiveId((current) => {
           if (current && mapped.some((p) => p.id === current)) return current;
@@ -122,7 +130,7 @@ export default function MapView() {
           setGeoError(
             mapped.length === 0
               ? `No listings found within ${apiParams.radius_km} km of your location.`
-              : null
+              : ""
           );
         }
       } catch (err) {
@@ -135,44 +143,10 @@ export default function MapView() {
     }
 
     load();
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- focusId only matters on initial load
-  }, [apiParams]);
+  }, [apiParams, setGeoError]);
 
   const filtered = listings ?? [];
   const selected = filtered.find((p) => p.id === activeId) || filtered[0] || null;
-
-  const handleNearMe = () => {
-    if (!navigator.geolocation) {
-      setGeoError("Geolocation is not supported by your browser.");
-      return;
-    }
-    setGeoLoading(true);
-    setGeoError(null);
-    navigator.geolocation.getCurrentPosition(
-      (position) => {
-        setUserLocation({ lat: position.coords.latitude, lng: position.coords.longitude });
-        setNearMe(true);
-        setGeoLoading(false);
-      },
-      (err) => {
-        setGeoLoading(false);
-        setNearMe(false);
-        if (err.code === err.PERMISSION_DENIED) {
-          setGeoError("Location permission denied. Enable location access to search nearby.");
-        } else {
-          setGeoError("Could not determine your location.");
-        }
-      },
-      { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 }
-    );
-  };
-
-  const clearNearMe = () => {
-    setNearMe(false);
-    setUserLocation(null);
-    setGeoError(null);
-    setRadius(DEFAULT_RADIUS);
-  };
 
   const resetFilters = () => {
     updateParams({ search: "", type: "" });
@@ -259,7 +233,7 @@ export default function MapView() {
           <button
             className={`re-mapview__nearme-pill ${nearMe ? "is-active" : ""}`}
             type="button"
-            onClick={nearMe ? clearNearMe : handleNearMe}
+            onClick={() => requestNearMe({ toggleOff: true })}
             disabled={geoLoading}
           >
             {geoLoading ? (

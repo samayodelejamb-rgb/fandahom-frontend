@@ -4,8 +4,8 @@ import "./Logo.css";
  * The Fandahom logo: a green map pin with a house inside, plus the
  * "Fanda" (green) + "hom" (blue) wordmark.
  *
- * It's drawn here as SVG, so it stays sharp at any size and needs no image
- * file. To use the founder's official logo later, only this file changes.
+ * Drawn inline as SVG so it stays sharp at any size without external image files.
+ * To swap the logo asset later, only this component needs to change.
  *
  *   <Logo />                    pin + wordmark
  *   <Logo wordmark={false} />   pin only

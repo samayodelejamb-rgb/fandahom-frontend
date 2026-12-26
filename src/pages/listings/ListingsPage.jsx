@@ -5,13 +5,12 @@ import {
   LocateFixed,
   Map as MapIcon,
   List,
-  ChevronLeft,
-  ChevronRight,
-  ChevronDown,
   LoaderCircle,
   X,
 } from "lucide-react";
 import { fetchAllListings } from "../../services/listingApi";
+import { useNearMe } from "../../hooks/useNearMe";
+import Pagination from "../../components/common/Pagination";
 import FilterPanel from "../../components/property/FilterPanel";
 import { DEFAULT_FILTERS } from "../../components/property/filterDefaults";
 import ListingRow from "../../components/listings/ListingRow";
@@ -19,33 +18,19 @@ import ListingsMap from "../../components/listings/ListingsMap";
 import SearchGroup from "../../components/search/SearchGroup";
 import {
   CITY_CHIPS,
-  TAG_LABELS,
   buildApiParams,
   applyCountFilters,
   sortListings,
   resultsTitle,
 } from "../../utils/listingView";
-import { formatPriceCompact, coordinateOrNull, isValidCoordinates } from "../../utils/mapHelpers";
+import { coordinateOrNull, isValidCoordinates } from "../../utils/mapHelpers";
+import PriceFilterPopover from "./PriceFilterPopover";
+import { buildActiveFilterChips } from "./listingsFilterChips";
 import "../../styles/fh-theme.css";
 import "./ListingsPage.css";
 
 const PAGE_SIZE = 12;
 const RADIUS_OPTIONS = [5, 10, 25, 50];
-
-const PRICE_PRESETS = [
-  { label: "Any Price", min: "", max: "" },
-  { label: "Under ₦5M", min: "", max: "5000000" },
-  { label: "₦5M – ₦25M", min: "5000000", max: "25000000" },
-  { label: "₦25M – ₦100M", min: "25000000", max: "100000000" },
-  { label: "₦100M+", min: "100000000", max: "" },
-];
-
-function formatPriceLabel(min, max) {
-  if (!min && !max) return "Price";
-  if (min && max) return `${formatPriceCompact(min)} – ${formatPriceCompact(max)}`;
-  if (min) return `${formatPriceCompact(min)}+`;
-  return `Up to ${formatPriceCompact(max)}`;
-}
 
 function useIsDesktop() {
   const [matches, setMatches] = useState(() => window.matchMedia("(min-width: 1024px)").matches);
@@ -79,35 +64,18 @@ function ListingsPage() {
   const [filters, setFilters] = useState(DEFAULT_FILTERS);
   const [sortBy, setSortBy] = useState("default");
   const [showMoreFilters, setShowMoreFilters] = useState(false);
-
-  // Price popover state
   const [priceOpen, setPriceOpen] = useState(false);
-  const [draftMin, setDraftMin] = useState("");
-  const [draftMax, setDraftMax] = useState("");
-  const priceRef = useRef(null);
 
-  useEffect(() => {
-    if (!priceOpen) return undefined;
-    const handlePointerDown = (e) => {
-      if (priceRef.current && !priceRef.current.contains(e.target)) setPriceOpen(false);
-    };
-    const handleKeyDown = (e) => {
-      if (e.key === "Escape") setPriceOpen(false);
-    };
-    document.addEventListener("pointerdown", handlePointerDown);
-    document.addEventListener("keydown", handleKeyDown);
-    return () => {
-      document.removeEventListener("pointerdown", handlePointerDown);
-      document.removeEventListener("keydown", handleKeyDown);
-    };
-  }, [priceOpen]);
-
-  // "Near me" uses lat + lng + radius_km
-  const [nearMe, setNearMe] = useState(false);
-  const [radius, setRadius] = useState(10);
-  const [userLocation, setUserLocation] = useState(null);
-  const [geoLoading, setGeoLoading] = useState(false);
-  const [geoError, setGeoError] = useState("");
+  const {
+    nearMe,
+    radius,
+    setRadius,
+    userLocation,
+    geoLoading,
+    geoError,
+    requestNearMe,
+    clearNearMe,
+  } = useNearMe(10);
 
   const isDesktop = useIsDesktop();
   const [mapPref, setMapPref] = useState(null);
@@ -133,22 +101,24 @@ function ListingsPage() {
   const requestId = useRef(0);
   useEffect(() => {
     const thisRequest = ++requestId.current;
-    setLoading(true); // eslint-disable-line react-hooks/set-state-in-effect
-    setError("");
+    const query = JSON.parse(paramsKey);
 
-    fetchAllListings(apiParams)
-      .then((data) => {
+    async function load() {
+      setLoading(true);
+      setError("");
+      try {
+        const data = await fetchAllListings(query);
         if (thisRequest !== requestId.current) return;
         setListings(data.listings);
         setServerTotal(data.meta?.total ?? data.listings.length);
-      })
-      .catch((err) => {
+      } catch (err) {
         if (thisRequest === requestId.current) setError(err.message);
-      })
-      .finally(() => {
+      } finally {
         if (thisRequest === requestId.current) setLoading(false);
-      });
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- paramsKey serializes apiParams
+      }
+    }
+
+    load();
   }, [paramsKey]);
 
   const baseVisible = useMemo(
@@ -203,122 +173,26 @@ function ListingsPage() {
       ?.scrollIntoView({ block: "nearest", behavior: "smooth" });
   }, [selectedId, page]);
 
-  // ---------- near me ----------
-  const handleNearMe = () => {
-    if (nearMe) {
-      setNearMe(false);
-      setUserLocation(null);
-      setGeoError("");
-      return;
-    }
-    if (!navigator.geolocation) {
-      setGeoError("Your browser doesn't support location.");
-      return;
-    }
-    setGeoLoading(true);
-    setGeoError("");
-    navigator.geolocation.getCurrentPosition(
-      (position) => {
-        setUserLocation({ lat: position.coords.latitude, lng: position.coords.longitude });
-        setNearMe(true);
-        setGeoLoading(false);
-      },
-      (err) => {
-        setGeoLoading(false);
-        setGeoError(
-          err.code === err.PERMISSION_DENIED
-            ? "Location permission denied. Allow location access to search nearby."
-            : "Couldn't get your location."
-        );
-      },
-      { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 }
-    );
-  };
-
   const clearEverything = () => {
     setFilters(DEFAULT_FILTERS);
-    setDraftMin("");
-    setDraftMax("");
-    setNearMe(false);
-    setUserLocation(null);
+    clearNearMe();
     setMapBounds(null);
     setSearchParams(new URLSearchParams());
   };
 
-  const hasPrice = Boolean(filters.minPrice || filters.maxPrice);
   const extraFilterCount = [filters.tag, filters.swimmingPool].filter(Boolean).length;
-
-  const activeChips = [];
-  if (search) {
-    activeChips.push({
-      key: "search",
-      label: `Area: ${search}`,
-      clear: () => updateParams({ search: "" }),
-    });
-  }
-  if (urlType) {
-    activeChips.push({
-      key: "type",
-      label: urlType === "2" ? "For Sale" : "For Rent",
-      clear: () => updateParams({ type: "" }),
-    });
-  }
-  if (hasPrice) {
-    activeChips.push({
-      key: "price",
-      label: formatPriceLabel(filters.minPrice, filters.maxPrice),
-      clear: () => {
-        setFilters((f) => ({ ...f, minPrice: "", maxPrice: "" }));
-        setDraftMin("");
-        setDraftMax("");
-      },
-    });
-  }
-  if (filters.bedrooms) {
-    activeChips.push({
-      key: "beds",
-      label: `${filters.bedrooms} Bed${filters.bedrooms === "1" ? "" : "s"}`,
-      clear: () => setFilters((f) => ({ ...f, bedrooms: "" })),
-    });
-  }
-  if (filters.bathrooms) {
-    activeChips.push({
-      key: "baths",
-      label: `${filters.bathrooms} Bath${filters.bathrooms === "1" ? "" : "s"}`,
-      clear: () => setFilters((f) => ({ ...f, bathrooms: "" })),
-    });
-  }
-  if (filters.tag && TAG_LABELS[filters.tag]) {
-    activeChips.push({
-      key: "tag",
-      label: TAG_LABELS[filters.tag],
-      clear: () => setFilters((f) => ({ ...f, tag: "" })),
-    });
-  }
-  if (filters.swimmingPool) {
-    activeChips.push({
-      key: "pool",
-      label: "Swimming Pool",
-      clear: () => setFilters((f) => ({ ...f, swimmingPool: false })),
-    });
-  }
-  if (nearMe) {
-    activeChips.push({
-      key: "nearMe",
-      label: `Within ${radius} km`,
-      clear: () => {
-        setNearMe(false);
-        setUserLocation(null);
-      },
-    });
-  }
-  if (mapBounds) {
-    activeChips.push({
-      key: "mapBounds",
-      label: "In map area",
-      clear: () => setMapBounds(null),
-    });
-  }
+  const activeChips = buildActiveFilterChips({
+    search,
+    urlType,
+    filters,
+    nearMe,
+    radius,
+    mapBounds,
+    updateParams,
+    setFilters,
+    onClearNearMe: clearNearMe,
+    onClearBounds: () => setMapBounds(null),
+  });
 
   const chip = (active) => `fh-chip ${active ? "fh-chip--active" : ""}`;
   const pill = (active) => `fh-pill ${active ? "fh-pill--active" : ""}`;
@@ -339,104 +213,19 @@ function ListingsPage() {
           />
 
           <div className="fh-filterbar__scroll">
-            {/* Price popover trigger */}
-            <div className="fh-popover-wrap" ref={priceRef}>
-              <button
-                type="button"
-                className={pill(hasPrice || priceOpen)}
-                aria-expanded={priceOpen}
-                onClick={() => {
-                  if (!priceOpen) {
-                    setDraftMin(filters.minPrice);
-                    setDraftMax(filters.maxPrice);
-                  }
-                  setPriceOpen((v) => !v);
-                  setShowMoreFilters(false);
-                }}
-              >
-                {formatPriceLabel(filters.minPrice, filters.maxPrice)}
-                <ChevronDown size={14} />
-              </button>
-
-              {priceOpen && (
-                <div className="fh-price-popover" role="dialog" aria-label="Price range filter">
-                  <div className="fh-price-popover__presets">
-                    {PRICE_PRESETS.map((preset) => {
-                      const active =
-                        filters.minPrice === preset.min && filters.maxPrice === preset.max;
-                      return (
-                        <button
-                          key={preset.label}
-                          type="button"
-                          className={`fh-preset-btn ${active ? "fh-preset-btn--active" : ""}`}
-                          onClick={() => {
-                            setFilters((f) => ({ ...f, minPrice: preset.min, maxPrice: preset.max }));
-                            setDraftMin(preset.min);
-                            setDraftMax(preset.max);
-                            setPriceOpen(false);
-                          }}
-                        >
-                          {preset.label}
-                        </button>
-                      );
-                    })}
-                  </div>
-
-                  <form
-                    className="fh-price-popover__custom"
-                    onSubmit={(e) => {
-                      e.preventDefault();
-                      setFilters((f) => ({
-                        ...f,
-                        minPrice: draftMin.trim(),
-                        maxPrice: draftMax.trim(),
-                      }));
-                      setPriceOpen(false);
-                    }}
-                  >
-                    <div className="fh-price-popover__inputs">
-                      <label>
-                        <span>Min (₦)</span>
-                        <input
-                          type="number"
-                          min="0"
-                          placeholder="No min"
-                          value={draftMin}
-                          onChange={(e) => setDraftMin(e.target.value)}
-                        />
-                      </label>
-                      <label>
-                        <span>Max (₦)</span>
-                        <input
-                          type="number"
-                          min="0"
-                          placeholder="No max"
-                          value={draftMax}
-                          onChange={(e) => setDraftMax(e.target.value)}
-                        />
-                      </label>
-                    </div>
-                    <div className="fh-price-popover__foot">
-                      <button
-                        type="button"
-                        className="fh-btn fh-btn--outline"
-                        onClick={() => {
-                          setDraftMin("");
-                          setDraftMax("");
-                          setFilters((f) => ({ ...f, minPrice: "", maxPrice: "" }));
-                          setPriceOpen(false);
-                        }}
-                      >
-                        Reset
-                      </button>
-                      <button type="submit" className="fh-btn fh-btn--primary">
-                        Apply
-                      </button>
-                    </div>
-                  </form>
-                </div>
-              )}
-            </div>
+            <PriceFilterPopover
+              minPrice={filters.minPrice}
+              maxPrice={filters.maxPrice}
+              open={priceOpen}
+              onToggle={() => {
+                setPriceOpen((v) => !v);
+                setShowMoreFilters(false);
+              }}
+              onApply={({ minPrice, maxPrice }) =>
+                setFilters((f) => ({ ...f, minPrice, maxPrice }))
+              }
+              onClose={() => setPriceOpen(false)}
+            />
 
             <select
               className={`fh-pill fh-pill--select ${filters.bedrooms ? "fh-pill--active" : ""}`}
@@ -477,7 +266,12 @@ function ListingsPage() {
               {extraFilterCount > 0 && <span className="fh-pill__count">{extraFilterCount}</span>}
             </button>
 
-            <button type="button" className={pill(nearMe)} onClick={handleNearMe} disabled={geoLoading}>
+            <button
+              type="button"
+              className={pill(nearMe)}
+              onClick={() => requestNearMe({ toggleOff: true })}
+              disabled={geoLoading}
+            >
               {geoLoading ? <LoaderCircle size={15} className="fh-spin" /> : <LocateFixed size={15} />}
               {nearMe ? "Near me · On" : "Near me"}
             </button>
@@ -521,8 +315,6 @@ function ListingsPage() {
               }}
               onClear={() => {
                 setFilters(DEFAULT_FILTERS);
-                setDraftMin("");
-                setDraftMax("");
                 updateParams({ type: "" });
               }}
             />
@@ -644,38 +436,14 @@ function ListingsPage() {
                 />
               ))}
 
-              {totalPages > 1 && (
-                <div className="fh-pagination fh-list__full">
-                  <button
-                    type="button"
-                    className="fh-page"
-                    onClick={() => goToPage(page - 1)}
-                    disabled={page === 1}
-                    aria-label="Previous page"
-                  >
-                    <ChevronLeft size={16} />
-                  </button>
-                  {Array.from({ length: totalPages }, (_, i) => i + 1).map((n) => (
-                    <button
-                      key={n}
-                      type="button"
-                      className={`fh-page ${n === page ? "fh-page--active" : ""}`}
-                      onClick={() => goToPage(n)}
-                    >
-                      {n}
-                    </button>
-                  ))}
-                  <button
-                    type="button"
-                    className="fh-page"
-                    onClick={() => goToPage(page + 1)}
-                    disabled={page === totalPages}
-                    aria-label="Next page"
-                  >
-                    <ChevronRight size={16} />
-                  </button>
-                </div>
-              )}
+              <Pagination
+                page={page}
+                totalPages={totalPages}
+                onPageChange={goToPage}
+                containerClass="fh-pagination fh-list__full"
+                buttonClass="fh-page"
+                activeClass="fh-page--active"
+              />
             </div>
           )}
         </div>

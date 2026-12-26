@@ -1,31 +1,28 @@
-import { Link, useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
 import { Heart, ArrowUpRight } from "lucide-react";
-import { useAuth } from "../../context/useAuth";
+import { useWishlistAction } from "../../hooks/useWishlistAction";
 import { getCoverImage } from "../../utils/listingImages";
-import { TYPE_LABELS, TAG_LABELS, refCode, timeAgo } from "../../utils/listingView";
+import { formatPrice } from "../../utils/mapHelpers";
+import {
+  TYPE_LABELS,
+  TAG_LABELS,
+  formatListingSpecs,
+  refCode,
+  timeAgo,
+} from "../../utils/listingView";
 import "../../styles/fh-theme.css";
 import "./ListingRow.css";
 
 function ListingRow({ listing, selected, hovered, onActivate, onHover }) {
-  const { isAuthenticated, wishlist, toggleWishlist } = useAuth();
-  const navigate = useNavigate();
-  const isSaved = wishlist?.includes(listing.id);
+  const { isSaved, toggleSave } = useWishlistAction();
+  const saved = isSaved(listing.id);
 
   const handleHeartClick = (e) => {
     e.stopPropagation();
-    if (!isAuthenticated) {
-      navigate("/login", { state: { pendingWishlistId: listing.id } });
-      return;
-    }
-    toggleWishlist(listing.id);
+    toggleSave(listing.id);
   };
 
-  const specs = [
-    listing.bedrooms != null ? `${listing.bedrooms} bds` : null,
-    listing.bathrooms != null ? `${listing.bathrooms} ba` : null,
-    TYPE_LABELS[listing.type] || null,
-  ].filter(Boolean);
-
+  const specs = formatListingSpecs(listing);
   const listed = timeAgo(listing.created_at);
 
   return (
@@ -59,11 +56,11 @@ function ListingRow({ listing, selected, hovered, onActivate, onHover }) {
           type="button"
           className="fh-card__heart"
           onClick={handleHeartClick}
-          aria-label={isSaved ? "Remove from wishlist" : "Save to wishlist"}
+          aria-label={saved ? "Remove from wishlist" : "Save to wishlist"}
         >
           <Heart
             size={17}
-            fill={isSaved ? "#dc2626" : "rgba(15, 23, 42, 0.45)"}
+            fill={saved ? "#dc2626" : "rgba(15, 23, 42, 0.45)"}
             color="#fff"
             strokeWidth={2}
           />
@@ -73,7 +70,7 @@ function ListingRow({ listing, selected, hovered, onActivate, onHover }) {
       <div className="fh-card__body">
         <div className="fh-card__price-row">
           <div className="fh-card__price fh-tabular">
-            &#8358;{Number(listing.price).toLocaleString()}
+            {formatPrice(listing.price)}
             {listing.type === 1 && <span className="fh-card__per"> /yr</span>}
           </div>
           <Link
@@ -86,7 +83,7 @@ function ListingRow({ listing, selected, hovered, onActivate, onHover }) {
           </Link>
         </div>
 
-        {specs.length > 0 && <div className="fh-card__specs">{specs.join("  |  ")}</div>}
+        {specs && <div className="fh-card__specs">{specs}</div>}
 
         <h3 className="fh-card__title">{listing.title}</h3>
         <div className="fh-card__address">{listing.address}</div>

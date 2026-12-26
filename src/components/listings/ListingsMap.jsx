@@ -6,7 +6,7 @@ import "leaflet/dist/leaflet.css";
 import "leaflet.markercluster/dist/MarkerCluster.css";
 import { Maximize2, Search } from "lucide-react";
 import { getCoverImage } from "../../utils/listingImages";
-import { TYPE_LABELS } from "../../utils/listingView";
+import { TYPE_LABELS, formatListingSpecs } from "../../utils/listingView";
 import {
   formatPrice,
   formatPriceCompact,
@@ -85,12 +85,7 @@ function buildPopup(listing, onOpen) {
   const price = document.createElement("strong");
   price.textContent = formatPrice(listing.price) + (listing.type === 1 ? " /yr" : "");
 
-  const specsText = [
-    listing.bedrooms != null ? `${listing.bedrooms} bds` : null,
-    listing.bathrooms != null ? `${listing.bathrooms} ba` : null,
-  ]
-    .filter(Boolean)
-    .join(" | ");
+  const specsText = formatListingSpecs(listing, { includeType: false, separator: " | " });
 
   const specs = document.createElement("div");
   specs.className = "fh-popup__specs";

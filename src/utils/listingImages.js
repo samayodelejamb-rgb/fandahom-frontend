@@ -18,7 +18,7 @@ const LAST_RESORT_PHOTO =
  * Real photo URLs for a listing: ready images only, cover photo first,
  * then by sort_order. Returns [] if the listing has none.
  */
-export function getListingImages(listing) {
+function getListingImages(listing) {
   const media = Array.isArray(listing?.media) ? listing.media : [];
 
   return media

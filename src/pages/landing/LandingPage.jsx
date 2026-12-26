@@ -11,14 +11,15 @@ import {
   MapPinned,
   CheckCircle2,
 } from "lucide-react";
-import { useAuth } from "../../context/useAuth";
+import { useWishlistAction } from "../../hooks/useWishlistAction";
 import { fetchListings } from "../../services/listingApi";
 import { getCoverImage } from "../../utils/listingImages";
+import { formatPrice } from "../../utils/mapHelpers";
 import {
   CITY_CHIPS,
   suggestCities,
-  TYPE_LABELS,
   TAG_LABELS,
+  formatListingSpecs,
   timeAgo,
 } from "../../utils/listingView";
 import Logo from "../../components/common/Logo";
@@ -130,7 +131,7 @@ function HeroSearch() {
 }
 
 function LandingPage() {
-  const { isAuthenticated, wishlist, toggleWishlist } = useAuth();
+  const { isAuthenticated, isSaved, toggleSave } = useWishlistAction();
   const navigate = useNavigate();
   const trackRef = useRef(null);
 
@@ -174,11 +175,7 @@ function LandingPage() {
       navigate(isAuthenticated ? "/listings" : "/register");
       return;
     }
-    if (!isAuthenticated) {
-      navigate("/login", { state: { pendingWishlistId: item.id } });
-      return;
-    }
-    toggleWishlist(item.id);
+    toggleSave(item.id);
   };
 
   return (
@@ -272,17 +269,13 @@ function LandingPage() {
         ) : (
           <div className="lp-track" ref={trackRef}>
             {cards.map((item) => {
-              const saved = !item.isPreview && wishlist?.includes(item.id);
+              const saved = !item.isPreview && isSaved(item.id);
               const to = item.isPreview
                 ? isAuthenticated
                   ? "/listings"
                   : "/register"
                 : `/property/${item.id}`;
-              const specParts = [
-                item.bedrooms != null ? `${item.bedrooms} bds` : null,
-                item.bathrooms != null ? `${item.bathrooms} ba` : null,
-                TYPE_LABELS[item.type] || null,
-              ].filter(Boolean);
+              const specs = formatListingSpecs(item);
               const listed = !item.isPreview ? timeAgo(item.created_at) : "";
 
               return (
@@ -317,12 +310,10 @@ function LandingPage() {
 
                   <div className="lp-home-card__body">
                     <div className="lp-home-card__price fh-tabular">
-                      &#8358;{Number(item.price).toLocaleString()}
+                      {formatPrice(item.price)}
                       {item.type === 1 && <span className="lp-home-card__per"> /yr</span>}
                     </div>
-                    {specParts.length > 0 && (
-                      <div className="lp-home-card__specs">{specParts.join("  |  ")}</div>
-                    )}
+                    {specs && <div className="lp-home-card__specs">{specs}</div>}
                     <h3 className="lp-home-card__title">
                       <Link to={to} className="lp-home-card__link">
                         {item.title}

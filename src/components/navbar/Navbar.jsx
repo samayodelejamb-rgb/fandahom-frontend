@@ -16,16 +16,11 @@ import {
   X,
 } from "lucide-react";
 import { useAuth } from "../../context/useAuth";
+import { getInitials } from "../../utils/user";
 import Logo from "../common/Logo";
 import SearchGroup from "../search/SearchGroup";
 import "../../styles/fh-theme.css";
 import "./Navbar.css";
-
-function getInitials(user) {
-  const first = user?.first_name?.trim()?.[0] || "";
-  const last = user?.last_name?.trim()?.[0] || "";
-  return (first + last).toUpperCase() || "U";
-}
 
 function Navbar() {
   const { user, isAuthenticated, wishlist, logout } = useAuth();
@@ -202,7 +197,7 @@ function Navbar() {
                   aria-expanded={accountOpen}
                   onClick={() => setAccountOpenAt(accountOpen ? null : routeKey)}
                 >
-                  <span className="navbar__avatar">{getInitials(user)}</span>
+                  <span className="navbar__avatar">{getInitials(user, "U")}</span>
                   <span className="navbar__user-name">{user?.first_name || "Account"}</span>
                   <ChevronDown size={14} />
                 </button>

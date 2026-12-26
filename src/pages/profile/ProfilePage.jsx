@@ -2,14 +2,9 @@ import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Camera, Heart, Home, FileText, Shield, LogOut, ChevronRight, Pencil } from "lucide-react";
 import { useAuth } from "../../context/useAuth";
+import { getInitials } from "../../utils/user";
 import TermsModal from "../../components/common/TermsModal";
 import "./ProfilePage.css";
-
-function getInitials(firstName = "", lastName = "") {
-  const first = firstName.trim()[0] || "";
-  const last = lastName.trim()[0] || "";
-  return (first + last).toUpperCase();
-}
 
 function ProfilePage() {
   const { user, wishlist, logout, updateProfile } = useAuth();
@@ -69,7 +64,7 @@ function ProfilePage() {
               {avatarPreview ? (
                 <img src={avatarPreview} alt="Profile" />
               ) : (
-                getInitials(user.first_name, user.last_name)
+                getInitials(user)
               )}
             </div>
             <label className="profile-page__avatar-badge">

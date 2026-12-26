@@ -1,30 +1,22 @@
-import { Link, useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
 import { Heart } from "lucide-react";
-import { useAuth } from "../../context/useAuth";
+import { useWishlistAction } from "../../hooks/useWishlistAction";
 import { getCoverImage } from "../../utils/listingImages";
-import { TYPE_LABELS, TAG_LABELS } from "../../utils/listingView";
+import { formatPrice } from "../../utils/mapHelpers";
+import { TYPE_LABELS, TAG_LABELS, formatListingSpecs } from "../../utils/listingView";
 import "./PropertyCard.css";
 
 function PropertyCard({ listing }) {
-  const { isAuthenticated, wishlist, toggleWishlist } = useAuth();
-  const navigate = useNavigate();
-  const isSaved = wishlist?.includes(listing.id);
+  const { isSaved, toggleSave } = useWishlistAction();
+  const saved = isSaved(listing.id);
 
   const handleHeartClick = (e) => {
     e.preventDefault();
     e.stopPropagation();
-    if (!isAuthenticated) {
-      navigate("/login", { state: { pendingWishlistId: listing.id } });
-      return;
-    }
-    toggleWishlist(listing.id);
+    toggleSave(listing.id);
   };
 
-  const specs = [
-    listing.bedrooms != null ? `${listing.bedrooms} bds` : null,
-    listing.bathrooms != null ? `${listing.bathrooms} ba` : null,
-    TYPE_LABELS[listing.type] || null,
-  ].filter(Boolean);
+  const specs = formatListingSpecs(listing);
 
   return (
     <article className="property-card">
@@ -49,11 +41,11 @@ function PropertyCard({ listing }) {
           type="button"
           className="property-card__heart"
           onClick={handleHeartClick}
-          aria-label={isSaved ? "Remove from saved homes" : "Save home"}
+          aria-label={saved ? "Remove from saved homes" : "Save home"}
         >
           <Heart
             size={16}
-            fill={isSaved ? "#dc2626" : "rgba(15, 23, 42, 0.45)"}
+            fill={saved ? "#dc2626" : "rgba(15, 23, 42, 0.45)"}
             color="#fff"
             strokeWidth={2}
           />
@@ -62,10 +54,10 @@ function PropertyCard({ listing }) {
 
       <div className="property-card__body">
         <p className="property-card__price">
-          ₦{Number(listing.price).toLocaleString()}
+          {formatPrice(listing.price)}
           {listing.type === 1 && <span className="property-card__per"> /yr</span>}
         </p>
-        {specs.length > 0 && <div className="property-card__specs">{specs.join("  |  ")}</div>}
+        {specs && <div className="property-card__specs">{specs}</div>}
         <h4 className="property-card__title">
           <Link to={`/property/${listing.id}`} className="property-card__link">
             {listing.title}

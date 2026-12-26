@@ -3,7 +3,7 @@
 // Cities offered as chips / suggestions. Listings have no "city" field in the
 // API, so choosing a city simply searches the address text (the doc's `q`).
 export const CITY_CHIPS = ["Lagos", "Abuja", "Port Harcourt", "Kano"];
-export const CITY_SUGGESTIONS = [
+const CITY_SUGGESTIONS = [
   "Lagos",
   "Abuja",
   "Port Harcourt",
@@ -40,6 +40,20 @@ export function resultsTitle({ search, type }) {
   return city
     ? `Properties${deal} in ${city}`
     : `Properties${deal} matching \u201c${text}\u201d`;
+}
+
+/** Short card spec summary, e.g. "4 bds  |  5 ba  |  For Sale". */
+export function formatListingSpecs(
+  listing,
+  { includeType = true, separator = "  |  " } = {}
+) {
+  return [
+    listing.bedrooms != null ? `${listing.bedrooms} bds` : null,
+    listing.bathrooms != null ? `${listing.bathrooms} ba` : null,
+    includeType ? TYPE_LABELS[listing.type] || null : null,
+  ]
+    .filter(Boolean)
+    .join(separator);
 }
 
 /** A short reference code shown on cards, e.g. id 42 -> "FDH-0042". */

@@ -1,4 +1,4 @@
-export function BuyArt() {
+function BuyArt() {
   return (
     <svg viewBox="0 0 240 150" preserveAspectRatio="xMidYMax meet" aria-hidden="true" focusable="false">
       <circle cx="196" cy="36" r="16" fill="#fde68a" />
@@ -20,7 +20,7 @@ export function BuyArt() {
   );
 }
 
-export function RentArt() {
+function RentArt() {
   const lit = new Set(["0-1", "1-0", "1-2", "2-1", "3-0"]);
   return (
     <svg viewBox="0 0 240 150" preserveAspectRatio="xMidYMax meet" aria-hidden="true" focusable="false">
@@ -61,7 +61,7 @@ export function RentArt() {
   );
 }
 
-export function ListArt() {
+function ListArt() {
   return (
     <svg viewBox="0 0 240 150" preserveAspectRatio="xMidYMax meet" aria-hidden="true" focusable="false">
       <ellipse cx="120" cy="148" rx="110" ry="12" fill="#f3dfae" />

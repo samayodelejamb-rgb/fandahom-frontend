@@ -1,5 +1,4 @@
-/* Sign in / Sign up / Reset password: refined to match the founder's design
-   (Inter, green actions, rounded fields, soft depth). */
+/* Split-screen layout for authentication pages (Sign in, Sign up, Reset password). */
 
 .split-auth {
   min-height: 100vh;

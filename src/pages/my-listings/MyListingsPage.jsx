@@ -1,8 +1,10 @@
 import { useEffect, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
-import { Plus, Trash2, Pencil, ImagePlus, ChevronLeft, ChevronRight, ExternalLink } from "lucide-react";
+import { Plus, Trash2, Pencil, ImagePlus, ExternalLink } from "lucide-react";
+import Pagination from "../../components/common/Pagination";
 import { fetchAllMyListings, deleteListing } from "../../services/listingApi";
 import { getCoverImage } from "../../utils/listingImages";
+import { formatPrice } from "../../utils/mapHelpers";
 import "./MyListingsPage.css";
 
 const TYPE_LABELS = { 1: "Rent", 2: "Sale" };
@@ -203,7 +205,7 @@ function MyListingsPage() {
 
                 <div className="my-listings-page__item-right">
                   <span className="my-listings-page__price">
-                    ₦{Number(listing.price).toLocaleString()}
+                    {formatPrice(listing.price)}
                   </span>
                   <div className="my-listings-page__actions">
                     {listing.status === 2 && (
@@ -247,40 +249,14 @@ function MyListingsPage() {
             ))}
           </div>
 
-          {totalPages > 1 && (
-            <div className="my-listings-page__pagination">
-              <button
-                type="button"
-                className="my-listings-page__page-btn"
-                onClick={() => goToPage(currentPage - 1)}
-                disabled={currentPage === 1}
-                aria-label="Previous page"
-              >
-                <ChevronLeft size={16} />
-              </button>
-
-              {Array.from({ length: totalPages }, (_, i) => i + 1).map((page) => (
-                <button
-                  type="button"
-                  key={page}
-                  className={`my-listings-page__page-btn ${page === currentPage ? "my-listings-page__page-btn--active" : ""}`}
-                  onClick={() => goToPage(page)}
-                >
-                  {page}
-                </button>
-              ))}
-
-              <button
-                type="button"
-                className="my-listings-page__page-btn"
-                onClick={() => goToPage(currentPage + 1)}
-                disabled={currentPage === totalPages}
-                aria-label="Next page"
-              >
-                <ChevronRight size={16} />
-              </button>
-            </div>
-          )}
+          <Pagination
+            page={currentPage}
+            totalPages={totalPages}
+            onPageChange={goToPage}
+            containerClass="my-listings-page__pagination"
+            buttonClass="my-listings-page__page-btn"
+            activeClass="my-listings-page__page-btn--active"
+          />
         </>
       )}
     </div>
