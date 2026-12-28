@@ -1,23 +1,41 @@
 .fh-logo-lockup {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
   line-height: 1;
+  color: var(--fh-green, #16a34a);
+}
+
+.fh-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
 }
 
 .fh-logo-lockup__mark {
+  display: inline-block;
   flex-shrink: 0;
-  filter: drop-shadow(0 1px 1px rgba(22, 163, 74, 0.25));
 }
 
 .fh-logo-lockup__word {
+  display: inline-flex;
+  align-items: baseline;
   font-family: var(--font-sans, "Inter", system-ui, sans-serif);
-  font-size: 1.45rem;
+  font-size: 1.5rem;
   font-weight: 800;
   letter-spacing: -0.03em;
-  color: #16a34a;
+  color: inherit;
 }
 
-.fh-logo-lockup__word span {
-  color: var(--color-brand-blue, #1e40af);
+.fh-logo-lockup__pin-o {
+  position: relative;
+  top: 0.14em;
+  width: 0.72em;
+  height: 0.83em;
+  margin-inline: 0.02em;
 }

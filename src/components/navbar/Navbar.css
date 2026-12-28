@@ -484,12 +484,8 @@
     padding-inline: 12px;
   }
 
-  .fh-logo .fh-logo-lockup {
-    gap: 6px;
-  }
-
   .fh-logo .fh-logo-lockup__word {
-    font-size: 1.2rem;
+    font-size: 1.32rem;
   }
 
   .fh-header__cta {
